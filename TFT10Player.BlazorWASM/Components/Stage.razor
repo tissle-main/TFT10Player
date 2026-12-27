@@ -7,8 +7,11 @@
     {
         <div @key=@panel.Id class="stage-panel stage-from-@panel.Side" style="--left: @ToCss(panel.Left); --width: @ToCss(panel.Width); z-index: @panel.Level">
             <div class="stage-content">
-                <img class="stage-backdrop" src=@GroupLook.ArtOf(panel.Track) alt="" />
-                <img class="stage-art @(panel.Track.Group is TrackGroup.NoOrigin ? "stage-art-wide" : "")" src=@GroupLook.ArtOf(panel.Track) alt="" />
+                <img class="stage-art" src=@GroupLook.ArtOf(panel.Track) style="object-position: @GroupLook.FocusOf(panel.Track)% 20%" alt="" />
+                @if(GroupLook.WideArtOf(panel.Track) is { } wide)
+                {
+                    <img class="stage-art stage-art-wide" src=@wide alt="" />
+                }
             </div>
         </div>
     }
@@ -46,7 +49,7 @@
 
     protected override async Task OnAfterRenderAsync(bool first_render)
     {
-        TrackId[] tracks = [.. Slots.OfType<TrackId>().DistinctBy(track => track.Group)];
+        TrackId[] tracks = [.. Slots.OfType<TrackId>().GroupBy(track => track.Group).Select(group => group.MinBy(track => track.Type))]; // the main track is the face of the group
         if(tracks.Select(track => track.Group).SequenceEqual(shown.Select(track => track.Group)))
         {
             return;
@@ -57,7 +60,7 @@
 
         // The arts have to be ready, otherwise empty panels would slide in
         module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
-        await module.InvokeVoidAsync("loadImages", tracks.Select(GroupLook.ArtOf)); // not an array: it would become separate arguments
+        await module.InvokeVoidAsync("loadImages", tracks.SelectMany(GroupLook.ArtsOf)); // not an array: it would become separate arguments
         if(current != change)
         {
             return; // the tracks have changed again meanwhile

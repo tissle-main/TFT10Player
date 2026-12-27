@@ -39,14 +39,38 @@ public static class GroupLook
         [new(TrackGroup.MixMaster, TrackType.Drums)] = "sona"
     };
 
+    // These champions have such looks only in TFT, so there is one art, and the champion is not in its center
+    private static readonly Dictionary<string, int> TftOnly = new()
+    {
+        ["bard"] = 58,
+        ["jhin"] = 47,
+        ["lulu"] = 62,
+        ["illaoi"] = 43
+    };
+
     // NoOrigin is not a trait and has no champions, so it has the key art of TFT with Pengu
     private const string NoOriginArt = "assets/art/NoOrigin.jpg";
 
-    public static IEnumerable<string> AllArts => Champions.Values.Select(ArtPath).Append(NoOriginArt);
+    public static IEnumerable<string> AllArts => TrackId.All.SelectMany(ArtsOf).Distinct();
 
+    /// <summary>The art for a column, with the champion in the focus.</summary>
     public static string ArtOf(TrackId track)
     {
-        return Champions.TryGetValue(track, out string? champion) ? ArtPath(champion) : NoOriginArt;
+        return Champions.TryGetValue(track, out string? champion) ? $"assets/art/{champion}.{(TftOnly.ContainsKey(champion) ? "png" : "jpg")}" : NoOriginArt;
+    }
+    /// <summary>The art for the whole screen, often with the rest of the band. Null when it is the same.</summary>
+    public static string? WideArtOf(TrackId track)
+    {
+        return Champions.TryGetValue(track, out string? champion) && TftOnly.ContainsKey(champion) is false ? $"assets/art/{champion}-wide.jpg" : null;
+    }
+    /// <summary>What a narrow column shows of the art: from 0 (its left side) to 100 (its right side).</summary>
+    public static int FocusOf(TrackId track)
+    {
+        return Champions.TryGetValue(track, out string? champion) ? TftOnly.GetValueOrDefault(champion, 50) : 81;
+    }
+    public static IEnumerable<string> ArtsOf(TrackId track)
+    {
+        return new[] { ArtOf(track), WideArtOf(track) }.OfType<string>();
     }
     public static string IconOf(TrackGroup group)
     {
@@ -65,5 +89,4 @@ public static class GroupLook
             _ => group.ToString()
         };
     }
-    private static string ArtPath(string champion) => $"assets/art/{champion}.png";
 }

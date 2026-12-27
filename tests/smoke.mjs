@@ -24,7 +24,7 @@ const server = http.createServer((request, response) =>
 const browser = await chromium.launch();
 try
 {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1280, height: 860 } });
     const problems = [];
     page.on("pageerror", error => problems.push(error.message));
     page.on("console", message => message.type() === "error" && problems.push(`${message.text()} ${message.location().url}`));
@@ -115,7 +115,7 @@ try
         now.forEach((column, n) =>
         {
             assert.ok(Math.abs(column.left - 1280 / now.length * n) < 1 && Math.abs(column.width - 1280 / now.length) < 1, JSON.stringify(now));
-            assert.notEqual(column.art, 0, "an art has not loaded");
+            assert.ok(column.art >= 1280, "an art has not loaded");
         });
         console.log(JSON.stringify(now));
     }

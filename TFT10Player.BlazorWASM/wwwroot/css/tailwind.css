@@ -305,38 +305,20 @@ code {
         }
     }
 
-    /* The arts are square, with the face closer to the right */
     .stage-art {
-        position: absolute;
-        top: 0;
-        left: 50%;
-        transform: translateX(-50%);
-        width: min(100%, 110cqh);
-        max-width: none;
-        height: 100%;
-        object-fit: cover;
-        object-position: 100% 25%;
-
-        /* soft edges, but only when the column is wider than the art */
-        --fade: clamp(0px, (var(--width) * 100cqw - 110cqh) * 999, 20cqh);
-        mask: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-    }
-
-    /* Fills the sides when the column is wider than the art */
-    .stage-backdrop {
         position: absolute;
         inset: 0;
         width: 100%;
         max-width: none;
         height: 100%;
         object-fit: cover;
-        filter: blur(24px) brightness(0.5);
-        transform: scale(1.1);
     }
 
-    /* NoOrigin: the art is 16:9, with Pengu at 70% of its width */
+    /* Seen only when the group has the whole screen */
     .stage-art-wide {
-        object-position: 81% 25%;
+        object-position: 50% 20%;
+        opacity: calc((var(--width) - 0.9) * 999);
+        transition: opacity var(--stage-time);
     }
 
     /* Controls over the arts */
@@ -355,11 +337,5 @@ code {
     .idle .auto-hide:not(:has(:focus-visible, :active)) {
         opacity: 0;
         visibility: hidden;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .stage {
-            --stage-time: 0.01s;
-        }
     }
 }
