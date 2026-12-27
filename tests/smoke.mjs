@@ -103,6 +103,15 @@ try
         console.log(JSON.stringify(now));
     }
 
+    assert.equal(await page.evaluate(async () =>
+    {
+        const image = new Image();
+        image.src = "assets/art/NoOrigin.jpg";
+        await image.decode();
+        return image.naturalWidth;
+    }), 1920);
+
+    const opacity = expected => page.waitForFunction(expected => ["aside", ".grid:has(> .group-card)"].every(part => getComputedStyle(document.querySelector(part)).opacity === expected), expected);
     // the cards are over the arts and show what plays
     assert.equal(await page.locator(".group-card").count(), 16);
     assert.equal(await page.locator(".group-card input:checked").count(), (await columns()).length);
@@ -111,7 +120,6 @@ try
     await page.screenshot({ path: "smoke-random-cards.png" });
 
     // the controls hide while nobody touches the mouse, and come back
-    const opacity = expected => page.waitForFunction(expected => ["aside", ".grid:has(> .group-card)"].every(part => getComputedStyle(document.querySelector(part)).opacity === expected), expected);
     await page.mouse.move(100, 300); // even with the mouse left on them
     await page.waitForTimeout(3000);
     await opacity("0");
