@@ -95,7 +95,7 @@ code {
 
 @layer components {
     .button {
-        @apply cursor-pointer rounded border border-white/25 bg-neutral-900/80 px-3 py-1.5 text-white hover:bg-neutral-700 active:bg-neutral-600;
+        @apply cursor-pointer rounded border border-white/25 bg-neutral-900/80 px-3 py-1 text-white roomy:py-1.5 hover:bg-neutral-700 active:bg-neutral-600;
     }
 
     .button-primary {
@@ -107,7 +107,7 @@ code {
     }
 
         .segmented button {
-            @apply flex-1 cursor-pointer px-3 py-1.5 hover:bg-neutral-700;
+            @apply flex-1 cursor-pointer px-3 py-1 roomy:py-1.5 hover:bg-neutral-700;
         }
 
             .segmented button[aria-pressed=true] {

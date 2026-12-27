@@ -694,7 +694,7 @@ code {
       background-color: color-mix(in oklab, var(--color-neutral-900) 80%, transparent);
     }
     padding-inline: calc(var(--spacing) * 3);
-    padding-block: calc(var(--spacing) * 1.5);
+    padding-block: var(--spacing);
     color: var(--color-white);
     &:hover {
       @media (hover: hover) {
@@ -703,6 +703,9 @@ code {
     }
     &:active {
       background-color: var(--color-neutral-600);
+    }
+    @media (width >= 64rem) and (height >= 42rem) {
+      padding-block: calc(var(--spacing) * 1.5);
     }
   }
   .button-primary {
@@ -736,11 +739,14 @@ code {
     flex: 1;
     cursor: pointer;
     padding-inline: calc(var(--spacing) * 3);
-    padding-block: calc(var(--spacing) * 1.5);
+    padding-block: var(--spacing);
     &:hover {
       @media (hover: hover) {
         background-color: var(--color-neutral-700);
       }
+    }
+    @media (width >= 64rem) and (height >= 42rem) {
+      padding-block: calc(var(--spacing) * 1.5);
     }
   }
   .segmented button[aria-pressed=true] {
