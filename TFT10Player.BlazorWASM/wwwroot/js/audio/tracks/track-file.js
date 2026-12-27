@@ -28,13 +28,14 @@ export class TrackFile {
     /* ========= Factory ========= */
 
     /**
-     * @param {string} filePath
+     * @param {{ createReader(): SampleReader }} file
      * @param {number} sampleLoopStart
      * @param {number} fadeDuration // in frames
      */
-    static async open(filePath, sampleLoopStart, fadeDuration) {
-        const loopReader = await LoopFileSampleReader.open(
-            filePath,
+    static create(file, sampleLoopStart, fadeDuration) {
+        const loopReader = new LoopFileSampleReader(
+            file.createReader(),
+            file.createReader(), // the tail of the previous loop sounds under the start of the next one
             sampleLoopStart
         );
 

@@ -6,7 +6,8 @@ namespace TFT10Player.BlazorWASM.Services;
 public sealed class BrowserFileSystemService(IStorageManagerService StorageManager)
 {
     #region Static
-    private const string RootFolder = "TFT10Player";
+    private const string RootFolder = "Tracks"; // opus-file.js reads from it
+    private const string LegacyRootFolder = "TFT10Player";
 
     private static readonly FileSystemGetDirectoryOptions GetRootDirectoryOptions = new()
     {
@@ -60,6 +61,19 @@ public sealed class BrowserFileSystemService(IStorageManagerService StorageManag
         catch
         {
             return false;
+        }
+    }
+    /// <summary>Earlier versions kept 4.3 GB of raw PCM here.</summary>
+    public async ValueTask RemoveLegacyFilesAsync()
+    {
+        try
+        {
+            FileSystemDirectoryHandle root_directory_handle = await StorageManager.GetOriginPrivateDirectoryAsync();
+            await root_directory_handle.RemoveEntryAsync(LegacyRootFolder, RemoveRootDirectioryOptions);
+        }
+        catch
+        {
+            // already removed
         }
     }
     public async ValueTask ClearAllAsync()

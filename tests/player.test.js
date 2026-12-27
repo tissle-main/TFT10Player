@@ -2,31 +2,28 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
-// Fake OPFS: every file is a constant signal, the length of the tail differs from file to file
+// Fake files: every track is a constant signal, the length of the tail differs from file to file
 const second = 96000;
 const loop = { Early: 192, Late: (240 / 90) * 58 };
-const directory = {
-    getDirectoryHandle: async () => directory,
-    getFileHandle: async name => ({
-        createSyncAccessHandle: async () =>
-        {
-            const tail = 6 + [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 12;
-            const seconds = name === "Start.pcm" ? 62.5 : name === "End.pcm" ? 5 : loop[name.split("_")[0]] + tail;
-            const size = Math.floor(seconds * 48000) * 8;
-            return {
-                getSize: () => size,
-                close: () => { },
-                read: (bytes, { at }) =>
-                {
-                    const length = Math.max(0, Math.min(bytes.byteLength, size - at));
-                    new Float32Array(bytes.buffer, bytes.byteOffset, length / 4).fill(0.1);
-                    return length;
-                }
-            };
-        }
-    })
-};
-Object.defineProperty(globalThis, "navigator", { value: { storage: { getDirectory: async () => directory } }, configurable: true });
+async function open(name)
+{
+    const tail = 6 + [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 12;
+    const seconds = name === "Start.opus" ? 62.5 : name === "End.opus" ? 5 : loop[name.split("_")[0]] + tail;
+    const count = Math.floor(seconds * 48000) * 2;
+    return {
+        createReader: () => ({
+            count,
+            position: 0,
+            read(buffer)
+            {
+                const length = Math.max(0, Math.min(buffer.length, count - this.position));
+                buffer.fill(0.1, 0, length).fill(0, length);
+                this.position += length;
+            },
+            dispose() { }
+        })
+    };
+}
 
 const js = "../TFT10Player.BlazorWASM/wwwroot/js/audio/";
 const { Tracks } = await import(js + "tracks/tracks.js");
@@ -61,7 +58,7 @@ const names = player => player.getState().tracks.map(t => `${t.group}:${t.type}`
 let player;
 beforeEach(async () =>
 {
-    await Tracks.init();
+    await Tracks.init(open);
     player = new Player();
 });
 
