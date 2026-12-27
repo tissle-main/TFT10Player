@@ -4,7 +4,8 @@
 
 # RUN
 1. Run TFT10Player.TrackConverter project. Wait until it finishes
-2. Run TFT10Player.BlazorWASM project. Enjoy
+2. Once: `dotnet run scripts/DownloadIcons.cs` to get the group icons
+3. Run TFT10Player.BlazorWASM project. Enjoy
 
 # DEVELOPMENT
 1. Installed TailwindCSS VS2022 extension
