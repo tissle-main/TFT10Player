@@ -41,6 +41,8 @@ try
     await page.locator(".stage-art").first().waitFor();
     step("the random mode plays");
 
+    await page.mouse.move(600, 400); // the controls are hidden by now
+    await page.mouse.move(620, 420);
     await page.getByRole("button", { name: "Manual" }).click();
     await page.getByRole("button", { name: "Clear Selection" }).click();
     await page.locator(".group-card", { hasText: "K/DA" }).getByLabel("Main").check();
@@ -71,6 +73,8 @@ try
     site.offline = false;
     step("works offline");
 
+    await page.mouse.move(600, 400);
+    await page.mouse.move(620, 420);
     await page.getByRole("button", { name: "Delete Downloaded Music" }).click();
     await page.getByText("Click anywhere to start").waitFor();
     step("the music is deleted");
