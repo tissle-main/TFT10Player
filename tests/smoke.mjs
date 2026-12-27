@@ -86,7 +86,7 @@ try
         await page.waitForTimeout(i === 4 ? 200 : 2000); // once in the middle of the animation
         if (i === 4) continue;
         const now = (await columns()).sort((a, b) => a.left - b.left);
-        assert.ok(now.length >= 1 && now.length <= 3, JSON.stringify(now));
+        assert.ok(now.length >= 1 && now.length <= 3, JSON.stringify([now, problems]));
         now.forEach((column, n) =>
         {
             assert.ok(Math.abs(column.left - 1280 / now.length * n) < 1 && Math.abs(column.width - 1280 / now.length) < 1, JSON.stringify(now));

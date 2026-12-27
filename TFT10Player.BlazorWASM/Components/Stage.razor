@@ -64,7 +64,7 @@
 
         // The arts have to be ready, otherwise empty panels would slide in
         module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
-        await module.InvokeVoidAsync("loadImages", tracks.Select(GroupLook.ArtOf).OfType<string>().ToArray());
+        await module.InvokeVoidAsync("loadImages", tracks.Select(GroupLook.ArtOf).OfType<string>()); // not an array: it would become separate arguments
         if(current != change)
         {
             return; // the tracks have changed again meanwhile

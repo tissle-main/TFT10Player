@@ -154,7 +154,7 @@
             await TFTPlayer.OpenAsync();
             stage_module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
             idle_watch = await stage_module.InvokeAsync<IJSObjectReference>("watchIdle", main);
-            await stage_module.InvokeVoidAsync("loadImages", GroupLook.AllArts.ToArray()); // so that the first ones appear at once
+            await stage_module.InvokeVoidAsync("loadImages", GroupLook.AllArts); // so that the first ones appear at once
         }
     }
     private void OnStateChanged()
