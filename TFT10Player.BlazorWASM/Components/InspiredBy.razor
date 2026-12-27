@@ -1,0 +1,24 @@
+﻿@* The click must not reach the start screen, which starts the player *@
+<aside class="w-full max-w-md cursor-default rounded border border-violet-400 bg-neutral-900 shadow-[0_0_24px_rgb(139_92_246/0.5)]" @onclick:stopPropagation>
+    <div class="bg-violet-700 px-3 py-1 text-sm">Inspired by</div>
+    <a class="group flex flex-col items-center gap-3 p-5" href="https://tftmixer.officiallysp.net/" target="_blank" rel="noopener">
+        <span class="flex gap-2" aria-hidden="true">
+            @foreach(string tier in Tiers)
+            {
+                <span class="tier-@tier">
+                    <span class="group-icon">
+                        <span class="group-icon-symbol" style="mask-image: url('assets/icons/NoOrigin.svg')"></span>
+                    </span>
+                </span>
+            }
+        </span>
+        <span class="text-2xl">TFT Music Mixer</span>
+        <span class="text-sm text-neutral-300">The idea of this player came from the mixer by OfficiallySp. Please visit it too: it also has the music of Set 19.</span>
+        <span class="button button-primary group-hover:bg-violet-600">Visit TFT Music Mixer</span>
+    </a>
+</aside>
+
+@code
+{
+    private static readonly string[] Tiers = ["bronze", "silver", "gold", "prismatic", "unique"];
+}
