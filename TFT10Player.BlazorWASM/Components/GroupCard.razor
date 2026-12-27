@@ -23,7 +23,7 @@
     [Parameter, EditorRequired] public IReadOnlyList<TrackId> Selected { get; set; } = [];
     [Parameter] public EventCallback<(TrackId Track, bool Enabled)> OnToggle { get; set; }
 
-    private GroupTier Tier => GroupTiers.Of(Tracks.Count(Selected.Contains), Tracks.Count);
+    private GroupTier Tier => GroupTiers.Of(Group, Tracks.Count(Selected.Contains));
     private string IconPath => Group is TrackGroup.NoOrigin ? "assets/icons/NoOrigin.svg" : $"assets/icons/{Group}.png";
     private string Name => Group switch
     {

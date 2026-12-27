@@ -654,63 +654,48 @@ code {
     transition: border-color 0.3s, box-shadow 0.3s;
   }
   .tier-bronze {
-    --tier: linear-gradient(#c98556, #7d4526);
+    --tier: url("../assets/icons/tiers/Bronze.png") center / 100% 100%, linear-gradient(#c98556, #7d4526);
     --tier-symbol: #1c0f08;
     --tier-border: #a86338;
   }
   .tier-silver {
-    --tier: linear-gradient(#dbe4ea, #84949f);
+    --tier: url("../assets/icons/tiers/Silver.png") center / 100% 100%, linear-gradient(#dbe4ea, #84949f);
     --tier-symbol: #12181c;
     --tier-border: #a9b8c2;
   }
   .tier-gold {
-    --tier: linear-gradient(#ffe08a, #c78a14);
+    --tier: url("../assets/icons/tiers/Gold.png") center / 100% 100%, linear-gradient(#ffe08a, #c78a14);
     --tier-symbol: #241700;
     --tier-border: #e0ab35;
     --tier-glow: rgb(224 171 53 / 0.35);
   }
   .tier-prismatic {
-    --tier: conic-gradient(from 30deg, #ff9ad5, #ffd98a, #b6ff9e, #7ff0ff, #a9a4ff, #ff9ad5);
+    --tier: url("../assets/icons/tiers/Prismatic.png") center / 100% 100%, conic-gradient(from 30deg, #ff9ad5, #ffd98a, #b6ff9e, #7ff0ff, #a9a4ff, #ff9ad5);
     --tier-symbol: #14101f;
     --tier-border: #c9b8ff;
     --tier-glow: rgb(169 164 255 / 0.6);
   }
+  .tier-unique {
+    --tier: url("../assets/icons/tiers/Unique.png") center / 100% 100%, linear-gradient(#f4606e, #f07f1f 50%, #e8780a);
+    --tier-symbol: #240a00;
+    --tier-border: #f59a4a;
+    --tier-glow: rgb(240 127 31 / 0.45);
+  }
   .group-icon {
     width: 2.75rem;
-    aspect-ratio: 0.88;
+    aspect-ratio: 89 / 103;
     flex-shrink: 0;
     display: grid;
     place-items: center;
-    position: relative;
-    overflow: hidden;
+    background: var(--tier);
     clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   }
-  .group-icon::before {
-    content: "";
-    position: absolute;
-    inset: -25%;
-    background: var(--tier);
-  }
-  .tier-prismatic .group-icon::before {
-    animation: prismatic 8s linear infinite;
-  }
   .group-icon-symbol {
-    position: relative;
-    width: 2rem;
-    height: 2rem;
+    width: 1.625rem;
+    height: 1.625rem;
     background: var(--tier-symbol);
     mask: center / contain no-repeat;
     mask-mode: luminance;
-  }
-  @keyframes prismatic {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tier-prismatic .group-icon::before {
-      animation: none;
-    }
   }
 }
 @property --tw-translate-x {

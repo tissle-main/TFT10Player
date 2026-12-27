@@ -1,4 +1,6 @@
-﻿namespace TFT10Player.BlazorWASM.Components;
+﻿using TFT10Player.BlazorWASM.Services;
+
+namespace TFT10Player.BlazorWASM.Components;
 
 public enum GroupTier
 {
@@ -6,23 +8,36 @@ public enum GroupTier
     Bronze,
     Silver,
     Gold,
-    Prismatic
+    Prismatic,
+    Unique
 }
 public static class GroupTiers
 {
     /// <summary>
-    /// The tier is the share of selected tracks, so that every group can become prismatic.
-    /// Three tracks: bronze, gold, prismatic. Two: silver, prismatic. One: prismatic.
+    /// The highest tier of each group is the same as in the game (patch 14.1),
+    /// and it is reached when all tracks of the group are selected.
     /// </summary>
-    public static GroupTier Of(int selected, int total)
+    public static GroupTier Of(TrackGroup group, int selected)
     {
-        return (selected * 2).CompareTo(total) switch
+        return selected is 0 ? GroupTier.None : Tiers(group)[selected - 1];
+    }
+
+    /// <summary>Tiers for 1, 2, ... selected tracks.</summary>
+    private static GroupTier[] Tiers(TrackGroup group)
+    {
+        return group switch
         {
-            _ when selected is 0 => GroupTier.None,
-            _ when selected == total => GroupTier.Prismatic,
-            < 0 => GroupTier.Bronze,
-            0 => GroupTier.Silver,
-            > 0 => GroupTier.Gold
+            TrackGroup.KDA or TrackGroup.Pentakill or TrackGroup.Heartsteel or TrackGroup.TrueDamage
+                => [GroupTier.Bronze, GroupTier.Gold, GroupTier.Prismatic],
+            TrackGroup.Emo or TrackGroup.EDM or TrackGroup.Punk or TrackGroup.Disco or TrackGroup.Country or TrackGroup.EightBit
+                => [GroupTier.Bronze, GroupTier.Gold],
+            TrackGroup.Jazz or TrackGroup.Hyperpop
+                => [GroupTier.Gold],
+            TrackGroup.Maestro or TrackGroup.ILLBeats or TrackGroup.MixMaster
+                => [GroupTier.Unique],
+            TrackGroup.NoOrigin // not a trait in the game
+                => [GroupTier.Bronze],
+            _ => throw new ArgumentOutOfRangeException(nameof(group), group, null)
         };
     }
 }
