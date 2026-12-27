@@ -87,7 +87,6 @@ jobs:
 
       - name: Try the site in Firefox and WebKit
         timeout-minutes: 12
-        continue-on-error: true
         run: |
           npx playwright install --with-deps firefox webkit
           sudo apt-get install -y pulseaudio
