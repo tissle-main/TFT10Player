@@ -16,6 +16,7 @@ public static class GroupTiers
     /// <summary>
     /// The highest tier of each group is the same as in the game (patch 14.1),
     /// and it is reached when all tracks of the group are selected.
+    /// Jazz and Hyperpop are an exception: gold in the game, unique here, like the other groups with one track.
     /// </summary>
     public static GroupTier Of(TrackGroup group, int selected)
     {
@@ -31,9 +32,7 @@ public static class GroupTiers
                 => [GroupTier.Bronze, GroupTier.Gold, GroupTier.Prismatic],
             TrackGroup.Emo or TrackGroup.EDM or TrackGroup.Punk or TrackGroup.Disco or TrackGroup.Country or TrackGroup.EightBit
                 => [GroupTier.Bronze, GroupTier.Gold],
-            TrackGroup.Jazz or TrackGroup.Hyperpop
-                => [GroupTier.Gold],
-            TrackGroup.Maestro or TrackGroup.ILLBeats or TrackGroup.MixMaster
+            TrackGroup.Maestro or TrackGroup.ILLBeats or TrackGroup.MixMaster or TrackGroup.Jazz or TrackGroup.Hyperpop
                 => [GroupTier.Unique],
             TrackGroup.NoOrigin // not a trait in the game
                 => [GroupTier.Bronze],
