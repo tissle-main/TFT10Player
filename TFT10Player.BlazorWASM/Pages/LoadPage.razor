@@ -82,7 +82,7 @@
         }
         else
         {
-            Navigator.NavigateTo("/Main");
+            Navigator.NavigateTo("Main");
         }
     }
     private async Task OnRetryAsync()
@@ -93,7 +93,7 @@
     }
     private void OnCancel()
     {
-        Navigator.NavigateTo("/");
+        Navigator.NavigateTo("./");
     }
     private async Task OnContinueAsync()
     {
@@ -103,6 +103,6 @@
     }
     private void OnExit()
     {
-        Navigator.NavigateTo("/");
+        Navigator.NavigateTo("./");
     }
 }

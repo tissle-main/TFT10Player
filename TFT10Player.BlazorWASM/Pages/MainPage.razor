@@ -80,6 +80,10 @@
             }
         </div>
     }
+
+    <footer class="text-sm text-neutral-400">
+        TFT10Player was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
+    </footer>
 </main>
 
 @code
@@ -165,7 +169,7 @@
     {
         await TFTPlayer.CloseAsync();
         await FileSystem.ClearAllAsync();
-        Navigator.NavigateTo("/");
+        Navigator.NavigateTo("./");
     }
 
     public async ValueTask DisposeAsync()
