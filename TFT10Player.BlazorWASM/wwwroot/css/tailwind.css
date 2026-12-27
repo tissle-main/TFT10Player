@@ -321,6 +321,23 @@ code {
         transition: opacity var(--stage-time) var(--stage-easing);
     }
 
+    /* The same as in the cards, so it is seen only while they are hidden */
+    .stage-label {
+        @apply flex flex-wrap items-center gap-2 text-xl text-white roomy:gap-3 roomy:text-2xl;
+        position: absolute;
+        top: 0;
+        left: 0;
+        padding: 1.25rem 4rem 3rem 1.25rem;
+        background: radial-gradient(farthest-side at 0 0, rgb(0 0 0 / 0.65), transparent);
+        text-shadow: 0 1px 6px #000;
+        opacity: 0;
+        transition: opacity 0.3s;
+    }
+
+    .stage:has(~ .idle .auto-hide) .stage-label {
+        opacity: 1;
+    }
+
     /* Controls over the arts */
     .over-stage {
         @apply rounded bg-black/70 p-2 backdrop-blur-md roomy:p-3;

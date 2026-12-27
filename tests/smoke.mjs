@@ -142,6 +142,10 @@ try
     await page.mouse.move(100, 300); // even with the mouse left on them
     await page.waitForTimeout(3000);
     await opacity("0");
+    const labels = await page.evaluate(() => [...document.querySelectorAll(".stage-label")].map(label => [label.textContent.trim(), getComputedStyle(label).opacity, getComputedStyle(label.querySelector(".group-icon")).backgroundImage]));
+    const names = await page.evaluate(() => [...document.querySelectorAll(".group-card:has(input:checked) h2")].map(name => name.textContent));
+    assert.deepEqual(labels.map(([name]) => name).sort(), names.sort());
+    assert.ok(labels.every(([, visible, icon]) => visible === "1" && icon !== "none"), JSON.stringify(labels));
     await page.mouse.move(700, 300);
     await page.waitForTimeout(3000);
     await opacity("0");

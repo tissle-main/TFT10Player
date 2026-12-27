@@ -12,6 +12,12 @@
                 {
                     <img class="stage-art stage-art-wide" src=@wide alt="" />
                 }
+                <div class="stage-label tier-@TierOf(panel).ToString().ToLowerInvariant()">
+                    <div class="group-icon">
+                        <div class="group-icon-symbol" style="mask-image: url('@GroupLook.IconOf(panel.Track.Group)')"></div>
+                    </div>
+                    @GroupLook.NameOf(panel.Track.Group)
+                </div>
             </div>
         </div>
     }
@@ -34,12 +40,17 @@
         public string Side { get; set; } = "center";
         public int Level { get; set; }
 
+        public GroupTier Tier { get; set; }
+
         /// <summary>Number of the change that has covered this panel.</summary>
         public int? CoveredBy { get; set; }
     }
 
     /// <summary>Drums, main, secondary.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<TrackId?> Slots { get; set; } = [];
+
+    /// <summary>All tracks that are playing, they define the tiers of the groups.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TrackId> Selected { get; set; } = [];
 
     private readonly List<Panel> panels = [];
     private TrackId[] shown = [];
@@ -106,6 +117,17 @@
         {
             panel.CoveredBy = change;
         }
+    }
+
+    /// <summary>A group that has stopped keeps its last tier until its panel is covered.</summary>
+    private GroupTier TierOf(Panel panel)
+    {
+        int count = Selected.Count(track => track.Group == panel.Track.Group);
+        if(count > 0)
+        {
+            panel.Tier = GroupTiers.Of(panel.Track.Group, count);
+        }
+        return panel.Tier;
     }
 
     private static string ToCss(double value) => value.ToString("0.#####", CultureInfo.InvariantCulture);

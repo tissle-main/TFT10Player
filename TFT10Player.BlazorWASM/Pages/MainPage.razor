@@ -11,7 +11,7 @@
 </div>
 @if(IsRandom)
 {
-    <Stage Slots=@State!.Slots />
+    <Stage Slots=@State!.Slots Selected=@State.Tracks />
 }
 <main @ref=@main class="relative z-10 flex min-h-dvh flex-col gap-4 p-3 text-neutral-200 md:flex-row">
     <aside class="@(IsRandom ? "flex" : "contents") @OverStage shrink-0 flex-col gap-2 md:flex md:w-52 roomy:gap-3">
