@@ -59,6 +59,9 @@ try
     const passed = await position() - before;
     assert.ok(passed > 1 && passed < 4, `${passed} s of music in 2 s`);
 
+    await page.getByRole("button", { name: "Delete Downloaded Music" }).hover();
+    await page.waitForFunction(() => getComputedStyle(document.querySelector("#delete-music-tip")).opacity === "1");
+
     await page.getByRole("button", { name: "Random Tracks" }).click();
     await page.getByRole("button", { name: "Late" }).click();
     await page.locator("button[aria-pressed=true]", { hasText: "Late" }).waitFor();

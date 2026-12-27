@@ -74,7 +74,12 @@
             }
         }
         <div class="order-last mt-auto flex flex-col gap-2 md:order-none">
-            <button class="button text-sm" @onclick=@ClearAllAsync>Clear Cache</button>
+            <div class="group relative">
+                <button class="button w-full text-sm" aria-describedby="delete-music-tip" @onclick=@DeleteMusicAsync>Delete Downloaded Music</button>
+                <div id="delete-music-tip" role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-full rounded border border-white/25 bg-neutral-800 p-2 text-sm text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                    Frees about 265 MB in this browser and returns to the start screen. The music will be downloaded again the next time you start.
+                </div>
+            </div>
             <footer class="text-xs text-neutral-400">
                 TFT10Player was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.
             </footer>
@@ -176,7 +181,7 @@
             await TFTPlayer.SetRandomOptionsAsync(change(state.RandomOptions, value));
         }
     }
-    private async Task ClearAllAsync()
+    private async Task DeleteMusicAsync()
     {
         await TFTPlayer.CloseAsync();
         await FileSystem.ClearAllAsync();
