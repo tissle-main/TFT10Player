@@ -989,11 +989,8 @@ code {
     filter: blur(24px) brightness(0.5);
     transform: scale(1.1);
   }
-  .stage-no-art {
-    position: absolute;
-    inset: 30% 10%;
-    background: linear-gradient(#c9b8ff, #7c3aed);
-    mask: center / contain no-repeat;
+  .stage-art-wide {
+    object-position: 81% 25%;
   }
   .over-stage {
     border-radius: 0.25rem;

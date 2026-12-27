@@ -39,12 +39,14 @@ public static class GroupLook
         [new(TrackGroup.MixMaster, TrackType.Drums)] = "sona"
     };
 
-    public static IEnumerable<string> AllArts => Champions.Values.Select(ArtPath);
+    // NoOrigin is not a trait and has no champions, so it has the key art of TFT with Pengu
+    private const string NoOriginArt = "assets/art/NoOrigin.jpg";
 
-    /// <summary>Null for NoOrigin: it is not a trait and has no champions.</summary>
-    public static string? ArtOf(TrackId track)
+    public static IEnumerable<string> AllArts => Champions.Values.Select(ArtPath).Append(NoOriginArt);
+
+    public static string ArtOf(TrackId track)
     {
-        return Champions.TryGetValue(track, out string? champion) ? ArtPath(champion) : null;
+        return Champions.TryGetValue(track, out string? champion) ? ArtPath(champion) : NoOriginArt;
     }
     public static string IconOf(TrackGroup group)
     {

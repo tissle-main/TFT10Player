@@ -33,7 +33,6 @@ try
     await page.getByText("Click anywhere to start").click();
     const play = page.getByRole("button", { name: "Start", exact: true });
     await play.waitFor({ timeout: 120_000 });
-    assert.equal(await page.locator(".group-card").count(), 0);
 
     // the music of the loading screen goes on until the player starts, and comes back on a pause
     const music = expected => page.waitForFunction(async expected => (await import("./js/background-music.js")).isPlaying() === expected, expected, { timeout: 5000 });

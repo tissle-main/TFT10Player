@@ -1,4 +1,4 @@
-﻿// Downloads the Set 10 trait icons, tier backgrounds and champion arts from CommunityDragon into the player.
+﻿// Downloads the Set 10 trait icons, tier backgrounds and champion arts from CommunityDragon, and the art of NoOrigin from the League of Legends Wiki, into the player.
 // Run once from any folder: dotnet run scripts/DownloadAssets.cs
 #:property PublishAot=false
 using System.Runtime.CompilerServices;
@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 const string iconSource = "https://raw.communitydragon.org/14.1/game/assets/ux/traiticons/trait_icon_10_{0}.tft_set10.png";
 const string tierSource = "https://raw.communitydragon.org/14.1/plugins/rcp-fe-lol-tft/global/default/{0}.png";
 const string artSource = "https://raw.communitydragon.org/14.1/game/assets/ux/tft/championsplashes/tft10_{0}_mobile.tft_set10.png";
+const string noOriginArt = "https://wiki.leagueoflegends.com/en-us/images/Teamfight_Tactics_RiseofTheElements_Promo_01.jpg";
 string target = Path.Combine(ScriptFolder(), "..", "TFT10Player.BlazorWASM", "wwwroot", "assets");
 
 // TrackGroup name -> name in the game files
@@ -47,9 +48,12 @@ string[] champions =
 ];
 
 using HttpClient http = new();
+http.DefaultRequestHeaders.UserAgent.ParseAdd("TFT10Player/1.0 (+https://github.com/tissle-main/TFT10Player)");
 await DownloadAsync(icons, iconSource, Path.Combine(target, "icons"));
 await DownloadAsync(tiers, tierSource, Path.Combine(target, "icons", "tiers"));
 await DownloadAsync(champions.ToDictionary(name => name), artSource, Path.Combine(target, "art"));
+await File.WriteAllBytesAsync(Path.Combine(target, "art", "NoOrigin.jpg"), await http.GetByteArrayAsync(noOriginArt));
+Console.WriteLine("NoOrigin.jpg");
 
 async Task DownloadAsync(Dictionary<string, string> files, string source, string folder)
 {

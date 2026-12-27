@@ -334,11 +334,9 @@ code {
         transform: scale(1.1);
     }
 
-    .stage-no-art {
-        position: absolute;
-        inset: 30% 10%;
-        background: linear-gradient(#c9b8ff, #7c3aed);
-        mask: center / contain no-repeat;
+    /* NoOrigin: the art is 16:9, with Pengu at 70% of its width */
+    .stage-art-wide {
+        object-position: 81% 25%;
     }
 
     /* Controls over the arts */

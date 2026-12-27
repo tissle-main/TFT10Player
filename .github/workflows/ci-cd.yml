@@ -28,7 +28,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Download the icons and the arts unless they are in the repository
-        run: test -f TFT10Player.BlazorWASM/wwwroot/assets/art/sona.png || dotnet run scripts/DownloadAssets.cs
+        run: test -f TFT10Player.BlazorWASM/wwwroot/assets/art/NoOrigin.jpg || dotnet run scripts/DownloadAssets.cs
 
       # Has to be done before publishing: the service worker checks the hash of index.html
       - name: Set the base path of GitHub Pages
