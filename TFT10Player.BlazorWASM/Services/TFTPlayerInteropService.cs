@@ -22,7 +22,8 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDi
     /// <summary>Separate from <see cref="StateChanged"/>, because it is raised several times a second.</summary>
     public event Action? PositionChanged;
 
-    public async ValueTask OpenAsync()
+    /// <param name="volume">0..1</param>
+    public async ValueTask OpenAsync(double volume)
     {
         State = null;
         Error = null;
@@ -31,7 +32,7 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDi
         {
             module ??= await thisJSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/main.js");
             self ??= DotNetObjectReference.Create(this);
-            await module.InvokeVoidAsync("open", self);
+            await module.InvokeVoidAsync("open", self, volume);
         }
         catch(JSException exception)
         {

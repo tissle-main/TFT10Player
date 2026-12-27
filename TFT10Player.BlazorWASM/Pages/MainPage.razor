@@ -5,6 +5,7 @@
 @inject FileCachingService FileCacher
 @inject TFTPlayerInteropService TFTPlayer
 @inject BackgroundMusicService Music
+@inject VolumeService Volume
 @inject IJSRuntime JS
 
 <div class="fixed inset-0 -z-10 bg-black">
@@ -53,7 +54,7 @@
             </div>
             <label class="flex items-center gap-2">
                 Volume
-                <input class="min-w-0 flex-1 cursor-pointer accent-violet-500" type="range" min="0" max="1" step="0.01" value=@Volume.ToString(CultureInfo.InvariantCulture) @oninput=@SetVolumeAsync />
+                <input class="min-w-0 flex-1 cursor-pointer accent-violet-500" type="range" min="0" max="1" step="0.01" value=@Volume.Value.ToString(CultureInfo.InvariantCulture) @oninput=@SetVolumeAsync />
             </label>
             @if(State.Mode is PlayerMode.Random)
             {
@@ -84,6 +85,10 @@
             }
         }
         <div class="order-last mt-auto flex flex-col gap-2 md:order-none">
+            @if(DeleteFailed)
+            {
+                <div class="rounded border border-red-400 bg-red-950/80 p-3 text-sm" role="alert">The music is in use. Close the other tabs with the player, reload the page and try again.</div>
+            }
             <div class="group relative">
                 <button class="button w-full px-1 text-sm whitespace-nowrap" aria-describedby="delete-music-tip" @onclick=@DeleteMusicAsync>Delete Downloaded Music</button>
                 <div id="delete-music-tip" role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-full rounded border border-white/25 bg-neutral-800 p-2 text-sm text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
@@ -122,8 +127,8 @@
     ];
 
     private PlayerState? State => TFTPlayer.Error is null ? TFTPlayer.State : null;
-    private double Volume { get; set; } = 1;
     private bool Paused { get; set; }
+    private bool DeleteFailed { get; set; }
 
     /// <summary>The random mode shows arts behind the cards. Everything over them hides while the music plays and the user does nothing.</summary>
     private bool IsRandom => State?.Mode is PlayerMode.Random;
@@ -143,10 +148,11 @@
     }
     protected override async Task OnAfterRenderAsync(bool first_render)
     {
+        await Volume.LoadAsync();
         await Music.SetPlayingAsync(IsSilent && TFTPlayer.Error is null);
         if(first_render)
         {
-            await TFTPlayer.OpenAsync();
+            await TFTPlayer.OpenAsync(Volume.Value);
             stage_module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
             idle_watch = await stage_module.InvokeAsync<IJSObjectReference>("watchIdle", main);
             await stage_module.InvokeVoidAsync("loadImages", GroupLook.AllArts); // so that the first ones appear at once
@@ -206,9 +212,7 @@
     }
     private async Task SetVolumeAsync(ChangeEventArgs e)
     {
-        Volume = double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
-        await TFTPlayer.SetVolumeAsync(Volume);
-        await Music.SetVolumeAsync(Volume);
+        await Volume.SetAsync(double.Parse((string)e.Value!, CultureInfo.InvariantCulture));
     }
     private async Task SetOptionAsync(ChangeEventArgs e, Func<RandomOptions, int, RandomOptions> change)
     {
@@ -220,7 +224,16 @@
     private async Task DeleteMusicAsync()
     {
         await TFTPlayer.CloseAsync();
-        await FileSystem.ClearAllAsync();
+        try
+        {
+            await FileSystem.ClearAllAsync();
+        }
+        catch(Exception exception)
+        {
+            Console.WriteLine(exception);
+            DeleteFailed = true;
+            return;
+        }
         Navigator.NavigateTo("./");
     }
 

@@ -7,6 +7,10 @@ import { OpusSampleReader } from "./sample-readers/opus-sample-reader.js";
  */
 export class OpusFile
 {
+    /** Open files. They are locked until closed, so they can be neither deleted nor opened again. */
+    static opened = new Set();
+    static closed = false;
+
     /** @param {FileSystemSyncAccessHandle} handle */
     constructor(handle)
     {
@@ -19,7 +23,25 @@ export class OpusFile
         const root = await navigator.storage.getDirectory();
         const directory = await root.getDirectoryHandle("Tracks");
         const file = await directory.getFileHandle(filename);
-        return new OpusFile(await file.createSyncAccessHandle());
+        const handle = await file.createSyncAccessHandle();
+        if (OpusFile.closed)
+        {
+            handle.close();
+            throw new Error("The player is closed");
+        }
+        OpusFile.opened.add(handle);
+        return new OpusFile(handle);
+    }
+
+    /** Closes everything for good, also the files that are being opened right now */
+    static closeAll()
+    {
+        OpusFile.closed = true;
+        for (const handle of OpusFile.opened)
+        {
+            handle.close();
+        }
+        OpusFile.opened.clear();
     }
 
     createReader()

@@ -1,4 +1,5 @@
 // Owns the player. Receives commands from main.js and sends samples straight to the AudioWorkletProcessor.
+import { OpusFile } from "./audio/opus-file.js";
 import { Player } from "./audio/player.js";
 import { Tracks } from "./audio/tracks/tracks.js";
 
@@ -18,6 +19,13 @@ ready.then(
 
 self.onmessage = async ({ data }) =>
 {
+    if (data.type === "close")
+    {
+        OpusFile.closeAll();
+        await ready.catch(() => { }); // stops at the file that was being opened
+        self.postMessage({ type: "closed" });
+        return;
+    }
     try
     {
         await ready;
@@ -25,6 +33,10 @@ self.onmessage = async ({ data }) =>
     catch
     {
         return; // already reported
+    }
+    if (OpusFile.closed)
+    {
+        return;
     }
     if (data.type === "processor-port")
     {
@@ -49,7 +61,7 @@ function connect(port)
 {
     port.onmessage = ({ data }) =>
     {
-        if (data.type === "request")
+        if (data.type === "request" && !OpusFile.closed)
         {
             const samples = new Float32Array(data.frames * 2);
             player.read(samples);

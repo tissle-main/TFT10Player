@@ -32,6 +32,25 @@ try
     await newcomer.goto(`http://localhost:8080${base}Main`);
     await newcomer.getByText("Click anywhere to start").waitFor({ timeout: 60_000 });
     assert.equal(new URL(newcomer.url()).pathname, base);
+
+    // leaving the page stops the download, and the player does not open by itself afterwards
+    let downloads = 0;
+    await newcomer.route("**/*.opus", async route =>
+    {
+        downloads++;
+        await new Promise(resolve => setTimeout(resolve, 100));
+        await route.continue().catch(() => { });
+    });
+    await newcomer.getByText("Click anywhere to start").click();
+    while (downloads < 3) await newcomer.waitForTimeout(50);
+    await newcomer.goBack();
+    await newcomer.getByText("Click anywhere to start").waitFor();
+    await newcomer.waitForTimeout(500);
+    const stoppedAt = downloads;
+    await newcomer.waitForTimeout(2000);
+    assert.equal(downloads, stoppedAt, "the download goes on");
+    assert.ok(stoppedAt < 62);
+    assert.equal(new URL(newcomer.url()).pathname, base);
     await newcomer.close();
 
     const problems = [];
@@ -80,6 +99,22 @@ try
     await page.waitForTimeout(2000);
     const passed = await position() - before;
     assert.ok(passed > 1 && passed < 4, `${passed} s of music in 2 s`);
+
+    // the thumb is dragged away and dropped where it was: the bar has to go on
+    const box = await bar.boundingBox();
+    const thumb = box.x + 7 + (box.width - 14) * await position() / 192;
+    await page.mouse.move(thumb, box.y + 7);
+    await page.mouse.down();
+    await page.mouse.move(thumb + 100, box.y + 7, { steps: 5 });
+    const held = await position();
+    await page.waitForTimeout(600);
+    assert.equal(await position(), held, "the music moves the thumb while it is held");
+    await page.evaluate(() => window.addEventListener("change", event => event.stopImmediatePropagation(), { capture: true, once: true }));
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    const dropped = await position();
+    await page.waitForTimeout(1000);
+    assert.ok(await position() > dropped, "the bar is stuck");
 
     await page.getByRole("button", { name: "Delete Downloaded Music" }).hover();
     await page.waitForFunction(() => getComputedStyle(document.querySelector("#delete-music-tip")).opacity === "1");
@@ -205,6 +240,23 @@ try
     await second.goto(`http://localhost:8080${base}Main`);
     await second.getByText("only one tab at a time").waitFor({ timeout: 60_000 });
     await second.close();
+
+    // the volume is kept, and deleting never finds the files locked
+    await page.setViewportSize({ width: 1280, height: 860 });
+    const volume = page.getByRole("slider", { name: "Volume" });
+    await volume.fill("0.2");
+    for (let i = 0; i < 3; i++)
+    {
+        await page.getByRole("button", { name: "Delete Downloaded Music" }).click();
+        await page.getByText("Click anywhere to start").click({ timeout: 10_000 });
+        await play.waitFor({ timeout: 120_000 });
+        assert.equal(await volume.inputValue(), "0.2");
+        await play.click(); // the files are in use when they are deleted the next time
+        await music(false);
+    }
+    await page.reload();
+    await play.waitFor({ timeout: 60_000 });
+    assert.equal(await volume.inputValue(), "0.2");
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);

@@ -79,6 +79,7 @@ public sealed class BrowserFileSystemService(IStorageManagerService StorageManag
     public async ValueTask ClearAllAsync()
     {
         FileSystemDirectoryHandle root_directory_handle = await StorageManager.GetOriginPrivateDirectoryAsync();
+        await root_directory_handle.GetDirectoryHandleAsync(RootFolder, GetRootDirectoryOptions); // removing what does not exist is an error
         await root_directory_handle.RemoveEntryAsync(RootFolder, RemoveRootDirectioryOptions);
     }
     #endregion

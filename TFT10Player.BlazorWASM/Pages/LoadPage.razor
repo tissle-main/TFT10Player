@@ -3,12 +3,18 @@
 @inject NavigationManager Navigator
 @inject FileCachingService FileCacher
 @inject BackgroundMusicService Music
+@inject VolumeService Volume
 @inject FileCachingProgressService FileCachingProgress
 @implements IDisposable
 @code
 {
+    /// <summary>Leaving the page stops the download. What is already downloaded stays.</summary>
+    private readonly CancellationTokenSource cancellation = new();
+
     public void Dispose()
     {
+        cancellation.Cancel();
+        cancellation.Dispose();
         FileCachingProgress.StateHasChanged -= OnProgressChanged;
     }
 }
@@ -22,6 +28,11 @@
     {
         if(first_render)
         {
+            await Volume.LoadAsync();
+            if(cancellation.IsCancellationRequested)
+            {
+                return;
+            }
             await Music.SetPlayingAsync(true);
             await CacheAllAsync();
         }
@@ -66,7 +77,21 @@
     private async ValueTask CacheAllAsync()
     {
         CustomProgressText = null;
-        if(await FileCacher.CacheAllAsync() is false)
+        bool cached;
+        try
+        {
+            cached = await FileCacher.CacheAllAsync(cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+        }
+        catch(OperationCanceledException)
+        {
+            return;
+        }
+        catch(ObjectDisposedException)
+        {
+            return;
+        }
+        if(cached is false)
         {
             ShowRetryModal = true;
             await InvokeAsync(StateHasChanged);

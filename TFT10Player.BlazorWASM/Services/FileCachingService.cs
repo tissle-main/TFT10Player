@@ -72,9 +72,9 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
     #endregion
 
     #region Instance
-    private async ValueTask CacheFileAsync(KeyValuePair<string, string> server_local_path)
+    private async ValueTask CacheFileAsync(KeyValuePair<string, string> server_local_path, CancellationToken cancellation)
     {
-        byte[] data = await HTTP.GetByteArrayAsync(server_local_path.Key);
+        byte[] data = await HTTP.GetByteArrayAsync(server_local_path.Key, cancellation);
         await FileSystem.CreateFileAsync(server_local_path.Value, data);
     }
     public async ValueTask<bool> IsCachedAsync()
@@ -88,7 +88,8 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
         }
         return true;
     }
-    public async ValueTask<bool> CacheAllAsync()
+    /// <exception cref="OperationCanceledException"/>
+    public async ValueTask<bool> CacheAllAsync(CancellationToken cancellation)
     {
         FileCachingProgress.Retry = false;
         FileCachingProgress.CachedFiles = 0;
@@ -96,6 +97,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
         Dictionary<string, string> failed_paths = [];
         foreach(KeyValuePair<string, string> server_local_path in Server_Local_Paths)
         {
+            cancellation.ThrowIfCancellationRequested();
             try
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
@@ -103,11 +105,11 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
                 if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
-                    await CacheFileAsync(server_local_path);
+                    await CacheFileAsync(server_local_path, cancellation);
                 }
                 FileCachingProgress.CachedFiles += 1;
             }
-            catch(Exception exception)
+            catch(Exception exception) when(cancellation.IsCancellationRequested is false)
             {
                 Console.WriteLine(exception);
                 failed_paths.Add(server_local_path.Key, server_local_path.Value);
@@ -121,6 +123,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
         int twice_failed_count = 0;
         foreach(KeyValuePair<string, string> server_local_path in failed_paths)
         {
+            cancellation.ThrowIfCancellationRequested();
             try
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
@@ -128,11 +131,11 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
                 if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
-                    await CacheFileAsync(server_local_path);
+                    await CacheFileAsync(server_local_path, cancellation);
                 }
                 FileCachingProgress.CachedFiles += 1;
             }
-            catch
+            catch when(cancellation.IsCancellationRequested is false)
             {
                 twice_failed_count += 1;
             }

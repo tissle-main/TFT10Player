@@ -4,7 +4,7 @@
 <div class="flex items-center gap-3 text-sm text-neutral-300 tabular-nums">
     <span>@Format(Shown)</span>
     <input class="seek-bar" type="range" min="0" max=@ToAttribute(Duration) step="0.1" aria-label="Position" aria-valuetext=@Format(Shown)
-           style="--progress: @ToAttribute(Shown / Duration)" value=@ToAttribute(Shown) @oninput=@OnDrag @onchange=@OnDropAsync />
+           style="--progress: @ToAttribute(Shown / Duration)" value=@ToAttribute(Shown) @oninput=@OnDrag @onchange=@OnDropAsync @onpointerup=@OnReleaseAsync @onpointercancel=@OnReleaseAsync @onblur=@OnReleaseAsync />
     <span>@Format(Duration)</span>
 </div>
 
@@ -33,6 +33,15 @@
         Dragged = Parse(e);
         await TFTPlayer.SeekAsync(Dragged.Value);
         Dragged = null;
+    }
+    /// <summary>There is no change event when the thumb is dropped where it was taken, so the drag is ended here. When there is one, it comes right after.</summary>
+    private async Task OnReleaseAsync()
+    {
+        if(Dragged is not null)
+        {
+            await Task.Delay(100);
+            Dragged = null;
+        }
     }
 
     private static double Parse(ChangeEventArgs e) => double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
