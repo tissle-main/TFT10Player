@@ -7,4 +7,5 @@ public enum PlayerMode
     Manual = 1
 }
 public sealed record RandomOptions(int MinTracksMinutes, int MaxTracksMinutes, int MinPeriodMinutes, int MaxPeriodMinutes);
-public sealed record PlayerState(PlayerMode Mode, bool Started, TrackPeriod Period, double Duration, TrackId[] Tracks, bool Intro, RandomOptions RandomOptions);
+/// <param name="Slots">What the random mode plays: drums, main, secondary. An empty slot is null.</param>
+public sealed record PlayerState(PlayerMode Mode, bool Started, TrackPeriod Period, double Duration, TrackId[] Tracks, TrackId?[] Slots, bool Intro, RandomOptions RandomOptions);

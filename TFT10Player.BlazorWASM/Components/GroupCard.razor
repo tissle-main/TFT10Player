@@ -1,9 +1,9 @@
 ﻿<section class="group-card tier-@Tier.ToString().ToLowerInvariant() flex flex-col gap-1 px-3 py-2 roomy:gap-2 roomy:p-3">
     <div class="flex items-center gap-2 roomy:gap-3">
         <div class="group-icon" title=@(Tier is GroupTier.None ? null : Tier.ToString())>
-            <div class="group-icon-symbol" style="mask-image: url('@IconPath')"></div>
+            <div class="group-icon-symbol" style="mask-image: url('@GroupLook.IconOf(Group)')"></div>
         </div>
-        <h2 class="text-lg leading-tight roomy:text-xl roomy:leading-tight">@Name</h2>
+        <h2 class="text-lg leading-tight roomy:text-xl roomy:leading-tight">@GroupLook.NameOf(Group)</h2>
     </div>
     <div class="flex flex-col">
         @foreach(TrackId track in Tracks)
@@ -24,15 +24,4 @@
     [Parameter] public EventCallback<(TrackId Track, bool Enabled)> OnToggle { get; set; }
 
     private GroupTier Tier => GroupTiers.Of(Group, Tracks.Count(Selected.Contains));
-    private string IconPath => Group is TrackGroup.NoOrigin ? "assets/icons/NoOrigin.svg" : $"assets/icons/{Group}.png";
-    private string Name => Group switch
-    {
-        TrackGroup.NoOrigin => "No Origin",
-        TrackGroup.ILLBeats => "ILLBEATS",
-        TrackGroup.MixMaster => "Mixmaster",
-        TrackGroup.EightBit => "8-bit",
-        TrackGroup.KDA => "K/DA",
-        TrackGroup.TrueDamage => "True Damage",
-        _ => Group.ToString()
-    };
 }

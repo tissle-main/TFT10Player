@@ -31,8 +31,13 @@ try
 
     await page.goto(`http://localhost:8080${base}`);
     await page.getByText("Click anywhere to start").click();
+    const play = page.getByRole("button", { name: "Play Random Music" });
+    await play.waitFor({ timeout: 120_000 });
+    assert.equal(await page.locator(".group-card").count(), 0);
+
+    await page.getByRole("button", { name: "Manual" }).click();
     const card = page.locator(".group-card", { hasText: "K/DA" });
-    await card.waitFor({ timeout: 120_000 });
+    await card.waitFor();
     assert.equal(await page.locator(".group-card").count(), 16);
 
     await card.getByLabel("Main").check();
@@ -68,6 +73,37 @@ try
     await page.getByRole("button", { name: "Random", exact: true }).click();
     await page.getByText("Change tracks every").waitFor();
 
+    // the arts: one column per track, a change leaves only the new ones
+    const columns = () => page.evaluate(() => [...document.querySelectorAll(".stage-panel")].map(panel =>
+    {
+        const art = panel.querySelector(".stage-art");
+        const { left, width } = panel.getBoundingClientRect();
+        return { left, width, art: art === null ? "none" : art.naturalWidth };
+    }));
+    for (let i = 0; i < 6; i++)
+    {
+        await page.getByRole("button", { name: "Random Tracks" }).click();
+        await page.waitForTimeout(i === 4 ? 200 : 2000); // once in the middle of the animation
+        if (i === 4) continue;
+        const now = (await columns()).sort((a, b) => a.left - b.left);
+        assert.ok(now.length >= 1 && now.length <= 3, JSON.stringify(now));
+        now.forEach((column, n) =>
+        {
+            assert.ok(Math.abs(column.left - 1280 / now.length * n) < 1 && Math.abs(column.width - 1280 / now.length) < 1, JSON.stringify(now));
+            assert.notEqual(column.art, 0, "an art has not loaded");
+        });
+        console.log(JSON.stringify(now));
+    }
+
+    // the controls hide while nobody touches the mouse, and come back
+    const opacity = expected => page.waitForFunction(expected => getComputedStyle(document.querySelector("aside")).opacity === expected, expected);
+    await page.mouse.move(700, 300);
+    await page.waitForTimeout(3000);
+    await opacity("0");
+    await page.screenshot({ path: "smoke-random.png" });
+    await page.mouse.move(720, 320);
+    await opacity("1");
+
     // the random mode is the tallest one
     for (const [width, height] of [[1920, 950], [1366, 650], [1280, 600], [1024, 690], [768, 950]])
     {
@@ -78,7 +114,7 @@ try
 
     // a direct link: 404.html hands over to the router, and the tracks are already in the browser
     await page.goto(`http://localhost:8080${base}Main`);
-    await card.waitFor({ timeout: 60_000 });
+    await play.waitFor({ timeout: 60_000 });
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);

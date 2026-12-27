@@ -226,4 +226,139 @@ code {
             border-radius: 50%;
             background: #f00;
         }
+
+    /* ===== Random mode: arts on the whole screen, see Stage.razor ===== */
+    .stage {
+        --stage-time: 1.2s;
+        --stage-easing: cubic-bezier(0.65, 0, 0.2, 1);
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        container-type: size;
+    }
+
+    /* The white outline is the vertical line between the columns, so it moves together with the edges */
+    .stage-panel {
+        position: absolute;
+        top: -4px;
+        bottom: -4px;
+        left: calc(var(--left) * 100%);
+        width: calc(var(--width) * 100%);
+        overflow: hidden;
+        background: #0a0a0c;
+        box-shadow: 0 0 0 3px #fff;
+        transition: left var(--stage-time) var(--stage-easing), width var(--stage-time) var(--stage-easing);
+    }
+
+    /* While a panel grows, its content stands still: it has the final width and is attached to the side the panel grows from */
+    .stage-content {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: calc(var(--width) * 100cqw);
+        transition: width var(--stage-time) var(--stage-easing);
+    }
+
+    .stage-from-left {
+        animation: stage-left var(--stage-time) var(--stage-easing);
+
+        .stage-content {
+            left: 0;
+        }
+    }
+
+    .stage-from-right {
+        animation: stage-right var(--stage-time) var(--stage-easing);
+
+        .stage-content {
+            right: 0;
+        }
+    }
+
+    .stage-from-center {
+        animation: stage-center var(--stage-time) var(--stage-easing);
+
+        .stage-content {
+            left: 50%;
+            transform: translateX(-50%);
+        }
+    }
+
+    @keyframes stage-left {
+        from {
+            width: 0;
+        }
+    }
+
+    @keyframes stage-right {
+        from {
+            left: calc((var(--left) + var(--width)) * 100%);
+            width: 0;
+        }
+    }
+
+    @keyframes stage-center {
+        from {
+            left: calc((var(--left) + var(--width) / 2) * 100%);
+            width: 0;
+        }
+    }
+
+    /* The arts are square, with the face closer to the right */
+    .stage-art {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(100%, 110cqh);
+        max-width: none;
+        height: 100%;
+        object-fit: cover;
+        object-position: 100% 25%;
+
+        /* soft edges, but only when the column is wider than the art */
+        --fade: clamp(0px, (var(--width) * 100cqw - 110cqh) * 999, 20cqh);
+        mask: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+    }
+
+    /* Fills the sides when the column is wider than the art */
+    .stage-backdrop {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(24px) brightness(0.5);
+        transform: scale(1.1);
+    }
+
+    .stage-no-art {
+        position: absolute;
+        inset: 30% 10%;
+        background: linear-gradient(#c9b8ff, #7c3aed);
+        mask: center / contain no-repeat;
+    }
+
+    /* Controls over the arts */
+    .over-stage {
+        @apply rounded bg-black/70 p-2 backdrop-blur-md roomy:p-3;
+        transition: opacity 0.3s, visibility 0.3s;
+    }
+
+    .idle:has(.auto-hide) {
+        cursor: none;
+    }
+
+    .idle .auto-hide:not(:hover, :has(:focus-visible)) {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stage {
+            --stage-time: 0.01s;
+        }
+    }
 }

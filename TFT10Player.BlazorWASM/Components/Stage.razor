@@ -1,0 +1,125 @@
+﻿@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* Full-screen arts of what is playing: drums | main | secondary *@
+<div class="stage" aria-hidden="true">
+    @foreach(Panel panel in panels)
+    {
+        <div @key=@panel.Id class="stage-panel stage-from-@panel.Side" style="--left: @ToCss(panel.Left); --width: @ToCss(panel.Width); z-index: @panel.Level">
+            <div class="stage-content">
+                @if(GroupLook.ArtOf(panel.Track) is { } art)
+                {
+                    <img class="stage-backdrop" src=@art alt="" />
+                    <img class="stage-art" src=@art alt="" />
+                }
+                else
+                {
+                    <div class="stage-no-art" style="mask-image: url('@GroupLook.IconOf(panel.Track.Group)')"></div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code
+{
+    private const int AnimationMilliseconds = 1200; // the same as --stage-time in tailwind.css
+
+    private sealed class Panel(int id, TrackId track)
+    {
+        public int Id { get; } = id;
+        public TrackId Track { get; } = track;
+
+        // in parts of the width of the screen
+        public double Left { get; set; }
+        public double Width { get; set; }
+
+        /// <summary>Where the panel appears from: left, center or right.</summary>
+        public string Side { get; set; } = "center";
+        public int Level { get; set; }
+
+        /// <summary>Number of the change that has covered this panel.</summary>
+        public int? CoveredBy { get; set; }
+    }
+
+    /// <summary>Drums, main, secondary.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TrackId?> Slots { get; set; } = [];
+
+    private readonly List<Panel> panels = [];
+    private TrackId[] shown = [];
+    private int change;
+    private int lastId;
+    private IJSObjectReference? module;
+
+    protected override async Task OnAfterRenderAsync(bool first_render)
+    {
+        TrackId[] tracks = [.. Slots.OfType<TrackId>()];
+        if(tracks.SequenceEqual(shown))
+        {
+            return;
+        }
+        shown = tracks;
+        change += 1;
+        int current = change;
+
+        // The arts have to be ready, otherwise empty panels would slide in
+        module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
+        await module.InvokeVoidAsync("loadImages", tracks.Select(GroupLook.ArtOf).OfType<string>().ToArray());
+        if(current != change)
+        {
+            return; // the tracks have changed again meanwhile
+        }
+
+        Arrange(tracks);
+        StateHasChanged();
+        await Task.Delay(AnimationMilliseconds + 200);
+        panels.RemoveAll(panel => panel.CoveredBy <= current);
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Panels of tracks that go on playing stay and, if the number of columns has changed, move to the new place.
+    /// New panels grow over the old ones: the outer ones from the edges of the screen, the middle or the only one from its center.
+    /// </summary>
+    private void Arrange(TrackId[] tracks)
+    {
+        List<Panel> old = panels.FindAll(panel => panel.CoveredBy is null);
+        for(int i = 0; i < tracks.Length; i++)
+        {
+            Panel? panel = old.Find(panel => panel.Track == tracks[i]);
+            bool is_new = panel is null;
+            if(panel is null)
+            {
+                lastId += 1;
+                panel = new Panel(lastId, tracks[i]);
+                panels.Add(panel);
+            }
+            else
+            {
+                old.Remove(panel);
+            }
+            panel.Left = (double)i / tracks.Length;
+            panel.Width = 1.0 / tracks.Length;
+            panel.Level = change * 2 + (is_new ? 1 : 0);
+            if(is_new)
+            {
+                panel.Side = tracks.Length is 1 ? "center" : i is 0 ? "left" : i == tracks.Length - 1 ? "right" : "center";
+            }
+        }
+        foreach(Panel panel in old)
+        {
+            panel.CoveredBy = change;
+        }
+    }
+
+    private static string ToCss(double value) => value.ToString("0.#####", CultureInfo.InvariantCulture);
+
+    public async ValueTask DisposeAsync()
+    {
+        change += 1;
+        if(module is not null)
+        {
+            await module.DisposeAsync();
+        }
+    }
+}

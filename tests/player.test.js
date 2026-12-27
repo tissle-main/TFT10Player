@@ -32,7 +32,7 @@ const { TrackType: T } = await import(js + "tracks/track-type.js");
 const { TrackPeriod: P } = await import(js + "tracks/track-period.js");
 const { PlayerMode } = await import(js + "player-mode.js");
 const { Player } = await import(js + "player.js");
-const { pickRandomMix } = await import(js + "random-mix.js");
+const { pickRandomMix, toMix, tracksOf } = await import(js + "random-mix.js");
 
 const reader = (period, group, type) => Tracks.findTrack(period, group, type).reader;
 const buffer = new Float32Array(9600);
@@ -282,6 +282,29 @@ test("seeking during a period change or before the first sound", () =>
     assert.equal(player.mixer.period, P.Late);
 });
 
+test("the slots follow the random mode", () =>
+{
+    const { slots: before } = player.getState();
+    assert.deepEqual(before, [null, null, null]);
+    player.start();
+    play(player, 58);
+    assert.deepEqual(player.getState().slots, [null, { group: G.NoOrigin, type: T.Main }, null]);
+    play(player, 61);
+    const { slots, tracks } = player.getState();
+    const key = t => `${t.group}:${t.type}`;
+    assert.deepEqual(slots.filter(Boolean).map(key).sort(), tracks.map(key).sort());
+
+    player.clearTracks();
+    for (const type of [T.Secondary, T.Drums]) player.setTrack(G.KDA, type, true);
+    player.setTrack(G.Jazz, T.Main, true);
+    player.setTrack(G.Emo, T.Main, true);
+    player.setMode(PlayerMode.Random);
+    assert.deepEqual(player.getState().slots.map(key), [`${G.KDA}:${T.Drums}`, `${G.Jazz}:${T.Main}`, `${G.KDA}:${T.Secondary}`]);
+    assert.deepEqual(toMix([{ group: G.KDA, type: T.Secondary }]).main, { group: G.KDA, type: T.Secondary });
+    player.start();
+    assert.deepEqual(player.getState().slots, [null, null, null]);
+});
+
 test("random options stay valid", () =>
 {
     player.setRandomOptions({ minTracksMinutes: 7 });
@@ -295,7 +318,7 @@ test("random mixes contain only existing, different tracks", () =>
 {
     for (let i = 0; i < 20000; i++)
     {
-        const mix = pickRandomMix();
+        const mix = tracksOf(pickRandomMix());
         assert.ok(mix.length >= 1 && mix.length <= 3);
         assert.equal(new Set(mix.map(t => `${t.group}:${t.type}`)).size, mix.length);
         for (const { group, type } of mix) assert.ok(Tracks.findTrack(P.Late, group, type));

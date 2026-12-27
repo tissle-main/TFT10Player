@@ -3,7 +3,7 @@
 2. Installed Node.js
 
 # RUN
-1. Once: `dotnet run scripts/DownloadIcons.cs` to get the group icons
+1. Once: `dotnet run scripts/DownloadAssets.cs` to get the group icons and the champion arts
 2. Run TFT10Player.BlazorWASM project. Enjoy
 
 # DEVELOPMENT

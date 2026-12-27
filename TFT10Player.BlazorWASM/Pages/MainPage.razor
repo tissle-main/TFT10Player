@@ -3,12 +3,17 @@
 @inject NavigationManager Navigator
 @inject BrowserFileSystemService FileSystem
 @inject TFTPlayerInteropService TFTPlayer
+@inject IJSRuntime JS
 
 <div class="fixed inset-0 -z-10 bg-black">
     <div class="h-full w-full scale-110 bg-cover bg-center bg-[url('./../assets/images/load-page.jpg')] opacity-40 blur-lg"></div>
 </div>
-<main class="mx-auto flex min-h-dvh max-w-7xl flex-col gap-4 p-3 text-neutral-200 md:flex-row">
-    <aside class="contents shrink-0 flex-col gap-2 md:flex md:w-52 roomy:gap-3">
+@if(IsRandom)
+{
+    <Stage Slots=@State!.Slots />
+}
+<main @ref=@main class="relative z-10 mx-auto flex min-h-dvh max-w-7xl flex-col gap-4 p-3 text-neutral-200 md:flex-row">
+    <aside class="@(IsRandom ? "flex" : "contents") @OverStage shrink-0 flex-col gap-2 md:flex md:w-52 roomy:gap-3">
         <h1 class="text-2xl text-white">TFT10Player</h1>
         @if(TFTPlayer.Error is not null)
         {
@@ -39,7 +44,10 @@
                 <button class="button button-primary" @onclick=@StartAsync>@(State.Started ? "Restart" : "Start")</button>
                 <button class="button" @onclick=@TogglePauseAsync>@(Paused ? "Resume" : "Pause")</button>
                 <button class="button col-span-2" @onclick=@ChangeTracksAsync>Random Tracks</button>
-                <button class="button col-span-2" @onclick=@(async () => await TFTPlayer.ClearTracksAsync())>Clear Selection</button>
+                @if(IsRandom is false)
+                {
+                    <button class="button col-span-2" @onclick=@(async () => await TFTPlayer.ClearTracksAsync())>Clear Selection</button>
+                }
             </div>
             <label class="flex items-center gap-2">
                 Volume
@@ -75,7 +83,7 @@
         }
         <div class="order-last mt-auto flex flex-col gap-2 md:order-none">
             <div class="group relative">
-                <button class="button w-full text-sm" aria-describedby="delete-music-tip" @onclick=@DeleteMusicAsync>Delete Downloaded Music</button>
+                <button class="button w-full px-1 text-sm whitespace-nowrap" aria-describedby="delete-music-tip" @onclick=@DeleteMusicAsync>Delete Downloaded Music</button>
                 <div id="delete-music-tip" role="tooltip" class="pointer-events-none absolute bottom-full left-0 z-10 mb-2 w-full rounded border border-white/25 bg-neutral-800 p-2 text-sm text-white opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                     Frees about 265 MB in this browser and returns to the start screen. The music will be downloaded again the next time you start.
                 </div>
@@ -88,13 +96,25 @@
     @if(State is not null)
     {
         <div class="flex flex-1 flex-col gap-3">
-            <div class="grid grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
-                @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
-                {
-                    <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
-                }
-            </div>
-            <div class="sticky bottom-0 bg-black/80 py-2 md:static md:bg-transparent md:py-0">
+            @if(IsRandom)
+            {
+                <div class="flex flex-1 items-center justify-center">
+                    @if(State.Started is false)
+                    {
+                        <button class="button button-primary text-xl" @onclick=@StartAsync>Play Random Music</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="grid grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
+                    @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
+                    {
+                        <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
+                    }
+                </div>
+            }
+            <div class="@(IsRandom ? OverStage : "sticky bottom-0 bg-black/80 py-2 md:static md:bg-transparent md:py-0")">
                 <SeekBar Duration=@State.Duration />
             </div>
         </div>
@@ -115,6 +135,14 @@
     private double Volume { get; set; } = 1;
     private bool Paused { get; set; }
 
+    /// <summary>The random mode shows arts instead of the cards. Its controls hide while the music plays and the user does nothing.</summary>
+    private bool IsRandom => State?.Mode is PlayerMode.Random;
+    private string OverStage => IsRandom ? State!.Started && Paused is false ? "over-stage auto-hide" : "over-stage" : "";
+
+    private ElementReference main;
+    private IJSObjectReference? stage_module;
+    private IJSObjectReference? idle_watch;
+
     protected override void OnInitialized()
     {
         TFTPlayer.StateChanged += OnStateChanged;
@@ -124,6 +152,9 @@
         if(first_render)
         {
             await TFTPlayer.OpenAsync();
+            stage_module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
+            idle_watch = await stage_module.InvokeAsync<IJSObjectReference>("watchIdle", main);
+            await stage_module.InvokeVoidAsync("loadImages", GroupLook.AllArts.ToArray()); // so that the first ones appear at once
         }
     }
     private void OnStateChanged()
@@ -191,6 +222,15 @@
     public async ValueTask DisposeAsync()
     {
         TFTPlayer.StateChanged -= OnStateChanged;
+        if(idle_watch is not null)
+        {
+            await idle_watch.InvokeVoidAsync("stop");
+            await idle_watch.DisposeAsync();
+        }
+        if(stage_module is not null)
+        {
+            await stage_module.DisposeAsync();
+        }
         await TFTPlayer.CloseAsync();
     }
 }

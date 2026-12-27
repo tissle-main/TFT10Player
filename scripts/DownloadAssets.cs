@@ -1,11 +1,12 @@
-﻿// Downloads the Set 10 trait icons and tier backgrounds from CommunityDragon into the player.
-// Run once from any folder: dotnet run scripts/DownloadIcons.cs
+﻿// Downloads the Set 10 trait icons, tier backgrounds and champion arts from CommunityDragon into the player.
+// Run once from any folder: dotnet run scripts/DownloadAssets.cs
 #:property PublishAot=false
 using System.Runtime.CompilerServices;
 
 const string iconSource = "https://raw.communitydragon.org/14.1/game/assets/ux/traiticons/trait_icon_10_{0}.tft_set10.png";
 const string tierSource = "https://raw.communitydragon.org/14.1/plugins/rcp-fe-lol-tft/global/default/{0}.png";
-string target = Path.Combine(ScriptFolder(), "..", "TFT10Player.BlazorWASM", "wwwroot", "assets", "icons");
+const string artSource = "https://raw.communitydragon.org/14.1/game/assets/ux/tft/championsplashes/tft10_{0}_mobile.tft_set10.png";
+string target = Path.Combine(ScriptFolder(), "..", "TFT10Player.BlazorWASM", "wwwroot", "assets");
 
 // TrackGroup name -> name in the game files
 Dictionary<string, string> icons = new()
@@ -37,9 +38,18 @@ Dictionary<string, string> tiers = new()
     ["Unique"] = "unique"
 };
 
+// See GroupLook.cs
+string[] champions =
+[
+    "ahri", "akali", "kaisa", "karthus", "olaf", "mordekaiser", "ezreal", "sett", "kayn", "ekko", "yasuo", "senna",
+    "vex", "amumu", "lux", "zed", "jinx", "vi", "nami", "blitzcrank", "samira", "thresh", "riven", "caitlyn",
+    "bard", "jhin", "lulu", "illaoi", "sona"
+];
+
 using HttpClient http = new();
-await DownloadAsync(icons, iconSource, target);
-await DownloadAsync(tiers, tierSource, Path.Combine(target, "tiers"));
+await DownloadAsync(icons, iconSource, Path.Combine(target, "icons"));
+await DownloadAsync(tiers, tierSource, Path.Combine(target, "icons", "tiers"));
+await DownloadAsync(champions.ToDictionary(name => name), artSource, Path.Combine(target, "art"));
 
 async Task DownloadAsync(Dictionary<string, string> files, string source, string folder)
 {

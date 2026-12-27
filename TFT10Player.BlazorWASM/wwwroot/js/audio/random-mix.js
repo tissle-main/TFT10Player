@@ -3,12 +3,14 @@ import { TrackType } from "./tracks/track-type.js";
 
 /** @typedef {{ group: number, type: number }} TrackId */
 /** @typedef {{ value: TrackId | null }} Slot */
+/** @typedef {{ drums: TrackId | null, main: TrackId | null, secondary: TrackId | null }} Mix */
 
 const allGroups = Object.values(TrackGroup);
 
 /**
- * Random mix with up to three slots: main, drums and secondary
- * @returns {TrackId[]}
+ * Random mix. At least one of the slots is taken.
+ * The main and the secondary slot can hold both main and secondary tracks of a group.
+ * @returns {Mix}
  */
 export function pickRandomMix()
 {
@@ -21,7 +23,32 @@ export function pickRandomMix()
     addRandomGroup(main, drums, secondary);
     addNoOrigin(main, secondary);
 
-    return [main.value, drums.value, secondary.value].filter(track => track !== null);
+    return { drums: drums.value, main: main.value, secondary: secondary.value };
+}
+
+/** @param {Mix} mix */
+export function tracksOf({ drums, main, secondary })
+{
+    return [main, drums, secondary].filter(track => track !== null);
+}
+
+/**
+ * Put tracks that were chosen by hand into the slots. What does not fit is left out.
+ * @param {TrackId[]} tracks
+ * @returns {Mix}
+ */
+export function toMix(tracks)
+{
+    const rest = [...tracks];
+    const take = (...types) =>
+    {
+        const index = rest.findIndex(track => types.includes(track.type));
+        return index === -1 ? null : rest.splice(index, 1)[0];
+    };
+    const drums = take(TrackType.Drums);
+    const main = take(TrackType.Main) ?? take(TrackType.Secondary);
+    const secondary = take(TrackType.Secondary) ?? take(TrackType.Main);
+    return { drums, main, secondary };
 }
 
 /**

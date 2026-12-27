@@ -2,13 +2,14 @@ import { SampleReader } from "./sample-readers/sample-reader.js";
 import { EventSampleReader } from "./sample-readers/event-sample-reader.js";
 import { Mixer } from "./mixer.js";
 import { PlayerMode } from "./player-mode.js";
-import { pickRandomMix } from "./random-mix.js";
+import { pickRandomMix, toMix, tracksOf } from "./random-mix.js";
 import { TrackGroup } from "./tracks/track-group.js";
 import { TrackPeriod } from "./tracks/track-period.js";
 import { TrackType } from "./tracks/track-type.js";
 import { Tracks } from "./tracks/tracks.js";
 
-const introTrack = { group: TrackGroup.NoOrigin, type: TrackType.Main };
+const introMix = { drums: null, main: { group: TrackGroup.NoOrigin, type: TrackType.Main }, secondary: null };
+const emptyMix = { drums: null, main: null, secondary: null };
 
 /**
  * Decides what the mixer plays.
@@ -32,6 +33,7 @@ export class Player
         this.timeline = new EventSampleReader(this.mixer);
         this.tracksTimer = null;
         this.periodTimer = null;
+        this.mix = emptyMix; // what the random mode shows, see random-mix.js
 
         /** @type {((state: object) => void) | null} */
         this.onStateChanged = null;
@@ -48,6 +50,7 @@ export class Player
         const random = this.mode === PlayerMode.Random;
         this._stopTimers();
         this.mixer.restart(random);
+        this.mix = emptyMix;
         if (!random)
         {
             this.mixer.setTracks(tracks);
@@ -68,7 +71,11 @@ export class Player
         {
             if (this.mixer.tracks.size === 0)
             {
-                this.mixer.setTracks(pickRandomMix());
+                this._setMix(pickRandomMix());
+            }
+            else
+            {
+                this.mix = toMix([...this.mixer.tracks.values()]);
             }
             this._startTimers();
         }
@@ -99,7 +106,7 @@ export class Player
     /** Play another random mix now. In the manual mode it is a starting point for the user's own mix. */
     changeTracks()
     {
-        this.mixer.setTracks(pickRandomMix());
+        this._setMix(pickRandomMix());
         this.started = true;
         if (this.mode === PlayerMode.Random)
         {
@@ -112,7 +119,7 @@ export class Player
     {
         if (this.mixer.isBeforeHandoff && this.mode === PlayerMode.Random)
         {
-            this.mixer.setTracks([introTrack]); // the intro is cut, so its first track comes now
+            this._setMix(introMix); // the intro is cut, so its first track comes now
         }
         const { targetPeriod } = this.mixer;
         this.mixer.setPeriod(targetPeriod === TrackPeriod.Early ? TrackPeriod.Late : TrackPeriod.Early);
@@ -173,9 +180,16 @@ export class Player
             period: this.mixer.targetPeriod,
             duration: Tracks.loopStart(this.mixer.targetPeriod) / SampleReader.SamplesPerSecond,
             tracks: [...this.mixer.tracks.values()],
+            slots: [this.mix.drums, this.mix.main, this.mix.secondary],
             intro: this.mixer.transition?.intro ?? this.mixer.intro !== null,
             randomOptions: this.randomOptions
         };
+    }
+
+    _setMix(mix, keepIntro = false)
+    {
+        this.mix = mix;
+        this.mixer.setTracks(tracksOf(mix), keepIntro);
     }
 
     _notify()
@@ -191,7 +205,7 @@ export class Player
         {
             return;
         }
-        this.mixer.setTracks([introTrack], true);
+        this._setMix(introMix, true);
         this._startTimers();
         this._notify();
     }
@@ -221,7 +235,7 @@ export class Player
         this.timeline.removeEvent(this.tracksTimer);
         this.tracksTimer = this._addTimer(minTracksMinutes, maxTracksMinutes, () =>
         {
-            this.mixer.setTracks(pickRandomMix());
+            this._setMix(pickRandomMix());
             this._startTracksTimer();
             this._notify();
         });
