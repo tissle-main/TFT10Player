@@ -29,7 +29,7 @@ export function watchIdle(element, milliseconds = 3000)
         clearTimeout(timer);
         timer = setTimeout(() => element.classList.add("idle"), milliseconds);
     };
-    for (const type of ["pointermove", "pointerdown", "keydown", "focusin"])
+    for (const type of ["pointermove", "pointerdown", "keydown", "focusin", "wheel", "scroll"])
     {
         window.addEventListener(type, wake, { signal: abort.signal, passive: true });
     }

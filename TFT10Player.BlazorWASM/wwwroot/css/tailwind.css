@@ -344,6 +344,9 @@ code {
     /* Controls over the arts */
     .over-stage {
         @apply rounded bg-black/70 p-2 backdrop-blur-md roomy:p-3;
+    }
+
+    .auto-hide {
         transition: opacity 0.3s, visibility 0.3s;
     }
 

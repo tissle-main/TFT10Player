@@ -13,7 +13,7 @@
 {
     <Stage Slots=@State!.Slots />
 }
-<main @ref=@main class="@(State?.Mode is PlayerMode.Manual ? "mx-auto max-w-7xl" : "") relative z-10 flex min-h-dvh flex-col gap-4 p-3 text-neutral-200 md:flex-row">
+<main @ref=@main class="relative z-10 flex min-h-dvh flex-col gap-4 p-3 text-neutral-200 md:flex-row">
     <aside class="@(IsRandom ? "flex" : "contents") @OverStage shrink-0 flex-col gap-2 md:flex md:w-52 roomy:gap-3">
         <h1 class="text-2xl text-white">TFT10Player</h1>
         @if(TFTPlayer.Error is not null)
@@ -97,25 +97,13 @@
     @if(State is not null)
     {
         <div class="flex flex-1 flex-col gap-3">
-            @if(IsRandom)
-            {
-                <div class="flex flex-1 items-center justify-center">
-                    @if(State.Started is false)
-                    {
-                        <button class="button button-primary text-xl" @onclick=@StartAsync>Play Random Music</button>
-                    }
-                </div>
-            }
-            else
-            {
-                <div class="grid grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
-                    @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
-                    {
-                        <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
-                    }
-                </div>
-            }
-            <div class="@(IsRandom ? OverStage : "sticky bottom-0 bg-black/80 py-2 md:static md:bg-transparent md:py-0")">
+            <div class="@AutoHide grid grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
+                @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
+                {
+                    <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
+                }
+            </div>
+            <div class="@(IsRandom ? OverStage : "bg-black/80 py-2 md:bg-transparent md:py-0") sticky bottom-0 mt-auto md:static">
                 <SeekBar Duration=@State.Duration />
             </div>
         </div>
@@ -136,9 +124,10 @@
     private double Volume { get; set; } = 1;
     private bool Paused { get; set; }
 
-    /// <summary>The random mode shows arts instead of the cards. Its controls hide while the music plays and the user does nothing.</summary>
+    /// <summary>The random mode shows arts behind the cards. Everything over them hides while the music plays and the user does nothing.</summary>
     private bool IsRandom => State?.Mode is PlayerMode.Random;
-    private string OverStage => IsRandom ? State!.Started && Paused is false ? "over-stage auto-hide" : "over-stage" : "";
+    private string OverStage => IsRandom ? $"over-stage {AutoHide}" : "";
+    private string AutoHide => IsRandom && State!.Started && Paused is false ? "auto-hide" : "";
 
     /// <summary>Not started, paused or without any tracks.</summary>
     private bool IsSilent => State is not { Started: true } || Paused || (State.Tracks.Length is 0 && State.Intro is false);

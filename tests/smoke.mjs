@@ -31,7 +31,7 @@ try
 
     await page.goto(`http://localhost:8080${base}`);
     await page.getByText("Click anywhere to start").click();
-    const play = page.getByRole("button", { name: "Play Random Music" });
+    const play = page.getByRole("button", { name: "Start", exact: true });
     await play.waitFor({ timeout: 120_000 });
     assert.equal(await page.locator(".group-card").count(), 0);
 
@@ -104,8 +104,15 @@ try
         console.log(JSON.stringify(now));
     }
 
+    // the cards are over the arts and show what plays
+    assert.equal(await page.locator(".group-card").count(), 16);
+    assert.equal(await page.locator(".group-card input:checked").count(), (await columns()).length);
+    await page.mouse.move(700, 310);
+    await opacity("1");
+    await page.screenshot({ path: "smoke-random-cards.png" });
+
     // the controls hide while nobody touches the mouse, and come back
-    const opacity = expected => page.waitForFunction(expected => getComputedStyle(document.querySelector("aside")).opacity === expected, expected);
+    const opacity = expected => page.waitForFunction(expected => ["aside", ".grid:has(> .group-card)"].every(part => getComputedStyle(document.querySelector(part)).opacity === expected), expected);
     await page.mouse.move(100, 300); // even with the mouse left on them
     await page.waitForTimeout(3000);
     await opacity("0");
