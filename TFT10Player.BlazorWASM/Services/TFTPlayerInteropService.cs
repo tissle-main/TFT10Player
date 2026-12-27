@@ -60,13 +60,13 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime)
     {
         await thisJSRuntime.InvokeVoidAsync("tftplayer.changePeriod");
     }
-    public async ValueTask AddTrackAsync()
+    public async ValueTask AddTrackAsync(TrackGroup group, TrackType type)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.addTrack");
+        await thisJSRuntime.InvokeVoidAsync("tftplayer.addTrack", group, type);
     }
-    public async ValueTask RemoveTrackAsync()
+    public async ValueTask RemoveTrackAsync(TrackGroup group, TrackType type)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.removeTrack");
+        await thisJSRuntime.InvokeVoidAsync("tftplayer.removeTrack", group, type);
     }
     public async ValueTask SetMinChangeTracksMinutesAsync(int min)
     {
