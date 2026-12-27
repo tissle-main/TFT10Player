@@ -30,8 +30,10 @@ try
     page.on("console", message => message.type() === "error" && problems.push(`${message.text()} ${message.location().url}`));
 
     await page.goto(`http://localhost:8080${base}`);
-    await page.getByText("Click anywhere to start").click();
-    await page.getByRole("button", { name: "Continue" }).click();
+    assert.equal(await page.getByRole("link", { name: "Open the mixer" }).getAttribute("href"), "https://tftmixer.officiallysp.net/");
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("link", { name: "Open the mixer" }).waitFor({ state: "detached" });
+    await page.getByText("Click anywhere to start").click(); // closing the window must not have started the player
     const card = page.locator(".group-card", { hasText: "K/DA" });
     await card.waitFor({ timeout: 120_000 });
     assert.equal(await page.locator(".group-card").count(), 16);

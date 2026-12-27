@@ -19,12 +19,10 @@
     }
     protected override async Task OnAfterRenderAsync(bool first_render)
     {
-        if(first_render is false)
+        if(first_render)
         {
-            return;
+            await CacheAllAsync();
         }
-        ShowStartModal = true;
-        await InvokeAsync(StateHasChanged);
     }
 }
 
@@ -38,13 +36,6 @@
             <div class="h-full bg-green-500 transition-all" style="width: @(ProgressPercentString)"></div>
         </div>
     </div>
-    <ModalDialog IsVisible=@ShowStartModal OnPrimaryClick=@OnContinueAsync OnSecondaryClick=@OnExit>
-        <ChildContent>
-            <div class="text-center">This application will use the browser open private file system (OPFS) and may download files into it. Continue?</div>
-        </ChildContent>
-        <PrimaryButton>Continue</PrimaryButton>
-        <SecondaryButton>Exit</SecondaryButton>
-    </ModalDialog>
     <ModalDialog IsVisible=@ShowRetryModal OnPrimaryClick=@OnRetryAsync OnSecondaryClick=@OnCancel>
         <ChildContent>
             <div class="text-center">Files validation failed. Would you like to retry?</div>
@@ -57,7 +48,6 @@
 @code
 {
     private bool ShowRetryModal { get; set; }
-    private bool ShowStartModal { get; set; }
     private string? CustomProgressText { get; set; } = "";
     private string ProgressPercentString
     {
@@ -92,16 +82,6 @@
         await CacheAllAsync();
     }
     private void OnCancel()
-    {
-        Navigator.NavigateTo("./");
-    }
-    private async Task OnContinueAsync()
-    {
-        ShowStartModal = false;
-        await InvokeAsync(StateHasChanged);
-        await CacheAllAsync();
-    }
-    private void OnExit()
     {
         Navigator.NavigateTo("./");
     }
