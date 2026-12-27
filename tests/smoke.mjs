@@ -55,6 +55,14 @@ try
     await page.getByRole("button", { name: "Random", exact: true }).click();
     await page.getByText("Change tracks every").waitFor();
 
+    // the random mode is the tallest one
+    for (const [width, height] of [[1920, 950], [1366, 650], [1280, 600], [1024, 690], [768, 950]])
+    {
+        await page.setViewportSize({ width, height });
+        const overflow = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+        assert.ok(overflow <= 0, `${width}x${height} needs scrolling: ${overflow} px`);
+    }
+
     // a direct link: 404.html hands over to the router, and the tracks are already in the browser
     await page.goto(`http://localhost:8080${base}Main`);
     await card.waitFor({ timeout: 60_000 });

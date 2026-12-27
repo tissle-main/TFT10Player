@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Enough height for the lists of tracks to go down, otherwise they go in a row, so that the player fits without scrolling */
+@custom-variant tall (@media (height >= 54rem));
+
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
 }
@@ -161,7 +164,7 @@ code {
     }
 
     .group-icon {
-        width: 2.75rem;
+        width: 2.25rem;
         aspect-ratio: 89 / 103;
         flex-shrink: 0;
         display: grid;
@@ -172,8 +175,8 @@ code {
 
     /* Icons are white with a soft black shadow: luminance keeps only the symbol */
     .group-icon-symbol {
-        width: 1.625rem;
-        height: 1.625rem;
+        width: 60%;
+        aspect-ratio: 1;
         background: var(--tier-symbol);
         mask: center / contain no-repeat;
         mask-mode: luminance;
