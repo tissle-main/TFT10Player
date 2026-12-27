@@ -1,100 +1,50 @@
-﻿// tft-player-worker.js
-// Worker that receives the MessagePort from the AudioWorkletNode
-import { TFTAutoModePlayer } from "./audio/tft-auto-mode-player.js"
-import { TFTPlayer } from "./audio/tft-player.js"
-import { Tracks } from "./audio/tracks/tracks.js"
+// Owns the player. Receives commands from main.js and sends samples straight to the AudioWorkletProcessor.
+import { Player } from "./audio/player.js";
+import { Tracks } from "./audio/tracks/tracks.js";
 
-let processorPort = null;
-let player = null;
+const commands = new Set([
+    "start", "setMode", "setTrack", "clearTracks", "changeTracks", "changePeriod", "setRandomOptions"
+]);
 
-self.onmessage = async (event) => {
-    const data = event.data;
-    // port may be delivered either as a property or in event.ports
-    const transferredPort = (data && data.port) || (event.ports && event.ports[0]) || null;
-    if (data && data.type === 'processor-port' && transferredPort) {
-        processorPort = transferredPort;
-        await Tracks.init();
-        const tft = new TFTPlayer();
-        player = new TFTAutoModePlayer(tft);
+const player = new Player();
+player.onStateChanged = state => self.postMessage({ type: "state", state });
 
-        // Start the port to receive messages
-        if (typeof processorPort.start === 'function') processorPort.start();
+// Commands that arrive before the files are open wait here and then run in order
+const ready = Tracks.init();
+ready.then(
+    () => self.postMessage({ type: "ready", state: player.getState() }),
+    error => self.postMessage({ type: "error", message: String(error) })
+);
 
-        // Optional: relay messages from processor back to the main thread
-        processorPort.onmessage = (ev) => {
-            if (ev.data.type === 'request' && player) {
-                const buffer = new Float32Array(ev.data.frames * 2);
-                player.read(buffer);
-                processorPort.postMessage({ type: "push", samples: buffer }, [buffer.buffer]);
-            }
-        };
-        return;
-    }
-    if (data && data.type === 'start-player' && player)
+self.onmessage = async ({ data }) =>
+{
+    try
     {
-        player.start(data.startTrack);
+        await ready;
     }
-    if (data && data.type === 'change-tracks' && player)
+    catch
     {
-        player._scheduleChangeTracksIn(1);
+        return; // already reported
     }
-    if (data && data.type === 'change-period' && player)
+    if (data.type === "processor-port")
     {
-        player._scheduleChangePeriodIn(1);
+        connect(data.port);
     }
-    if (data && data.type === 'add-track' && player)
+    else if (data.type === "command" && commands.has(data.name))
     {
-        player.tftPlayer.addTrack(data.group, data.trackType);
-    }
-    if (data && data.type === 'remove-track' && player)
-    {
-        player.tftPlayer.removeTrack(data.group, data.trackType);
-    }
-    if (data && data.type === 'set-min-change-tracks' && player)
-    {
-        player.minChangeTrackMinutes = Math.max(data.min, 1);
-        player.maxChangeTrackMinutes = Math.max(player.maxChangeTrackMinutes, data.min);
-        self.postMessage({ type: 'get-min-change-tracks', min: player.minChangeTrackMinutes });
-        self.postMessage({ type: 'get-max-change-tracks', min: player.maxChangeTrackMinutes });
-    }
-    if (data && data.type === 'set-max-change-tracks' && player)
-    {
-        player.maxChangeTrackMinutes = Math.max(data.min, 1);
-        player.minChangeTrackMinutes = Math.min(player.minChangeTrackMinutes, player.maxChangeTrackMinutes);
-        self.postMessage({ type: 'get-min-change-tracks', min: player.minChangeTrackMinutes });
-        self.postMessage({ type: 'get-max-change-tracks', min: player.maxChangeTrackMinutes });
-    }
-    if (data && data.type === 'set-min-change-period' && player)
-    {
-        player.minChangePeriodMinutes = Math.max(data.min, 1);
-        player.maxChangePeriodMinutes = Math.max(player.maxChangePeriodMinutes, data.min);
-        self.postMessage({ type: 'get-min-change-period', min: player.minChangePeriodMinutes });
-        self.postMessage({ type: 'get-max-change-period', min: player.maxChangePeriodMinutes });
-    }
-    if (data && data.type === 'set-max-change-period' && player)
-    {
-        player.maxChangePeriodMinutes = Math.max(data.min, 1);
-        player.minChangePeriodMinutes = Math.min(player.minChangePeriodMinutes, player.maxChangePeriodMinutes);
-        self.postMessage({ type: 'get-min-change-period', min: player.minChangePeriodMinutes });
-        self.postMessage({ type: 'get-max-change-period', min: player.maxChangePeriodMinutes });
-    }
-    if (data && data.type === 'get-min-change-tracks' && player)
-    {
-        self.postMessage({ type: 'get-min-change-tracks', min: player.minChangeTrackMinutes });
-    }
-    if (data && data.type === 'get-max-change-tracks' && player)
-    {
-        self.postMessage({ type: 'get-max-change-tracks', min: player.maxChangeTrackMinutes });
-    }
-    if (data && data.type === 'get-min-change-period' && player)
-    {
-        self.postMessage({ type: 'get-min-change-period', min: player.minChangePeriodMinutes });
-    }
-    if (data && data.type === 'get-max-change-period' && player)
-    {
-        self.postMessage({ type: 'get-max-change-period', min: player.maxChangePeriodMinutes });
-    }
-    if (data && data.type === 'post-to-processor' && processorPort) {
-        processorPort.postMessage(data.message);
+        player[data.name](...data.args);
     }
 };
+
+function connect(port)
+{
+    port.onmessage = ({ data }) =>
+    {
+        if (data.type === "request")
+        {
+            const samples = new Float32Array(data.frames * 2);
+            player.read(samples);
+            port.postMessage({ type: "push", samples }, [samples.buffer]);
+        }
+    };
+}

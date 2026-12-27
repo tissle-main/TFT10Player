@@ -100,8 +100,9 @@ class TFTPlayerAudioProcessor extends AudioWorkletProcessor {
     this.samples_requested = false;
 
     // threshold to request more samples (in frames)
-    this.requestThresholdFrames = Math.floor(capacityFrames * 0.25);
-    this.requestSizeFrames = Math.max(128, Math.floor(this.sampleRate * 0.5)); // default ask for 0.5s
+    // everything buffered here delays the user's commands, so keep it short
+    this.requestThresholdFrames = Math.floor(this.sampleRate * 0.15);
+    this.requestSizeFrames = Math.floor(this.sampleRate * 0.1);
 
     // bind message port
     this.port.onmessage = this.handleMessage.bind(this);
@@ -145,7 +146,6 @@ class TFTPlayerAudioProcessor extends AudioWorkletProcessor {
         const capacityFrames = Math.max(1024, Math.ceil(this.sampleRate * bufferSeconds));
         this.capacitySamples = capacityFrames * this.channelCount;
         this.buffer = new CircularBuffer(this.capacitySamples);
-        this.requestThresholdFrames = Math.floor(capacityFrames * 0.25);
         break;
       }
       case 'clear': {

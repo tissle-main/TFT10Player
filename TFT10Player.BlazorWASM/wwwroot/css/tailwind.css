@@ -89,3 +89,93 @@ code {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+@layer components {
+    .button {
+        @apply cursor-pointer rounded border border-white/25 bg-neutral-900/80 px-3 py-1.5 text-white hover:bg-neutral-700 active:bg-neutral-600;
+    }
+
+    .button-primary {
+        @apply border-violet-400 bg-violet-700 hover:bg-violet-600 active:bg-violet-500;
+    }
+
+    .segmented {
+        @apply flex overflow-hidden rounded border border-white/25 bg-neutral-900/80;
+    }
+
+        .segmented button {
+            @apply cursor-pointer px-3 py-1.5 hover:bg-neutral-700;
+        }
+
+            .segmented button[aria-pressed=true] {
+                @apply bg-violet-700 text-white;
+            }
+
+    .number {
+        @apply w-16 rounded border border-white/25 bg-neutral-900/80 px-2 py-1 text-right;
+    }
+
+    /* A tier redefines the colors. The image is the background from the game, the gradient is seen until it is downloaded. */
+    .group-card {
+        --tier: linear-gradient(#3f3f46, #27272a);
+        --tier-symbol: #a1a1aa;
+        --tier-border: rgb(255 255 255 / 0.25);
+        --tier-glow: transparent;
+        border: 1px solid var(--tier-border);
+        box-shadow: 0 0 14px var(--tier-glow);
+        background: rgb(10 10 12 / 0.75);
+        transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .tier-bronze {
+        --tier: url("../assets/icons/tiers/Bronze.png") center / 100% 100%, linear-gradient(#c98556, #7d4526);
+        --tier-symbol: #1c0f08;
+        --tier-border: #a86338;
+    }
+
+    .tier-silver {
+        --tier: url("../assets/icons/tiers/Silver.png") center / 100% 100%, linear-gradient(#dbe4ea, #84949f);
+        --tier-symbol: #12181c;
+        --tier-border: #a9b8c2;
+    }
+
+    .tier-gold {
+        --tier: url("../assets/icons/tiers/Gold.png") center / 100% 100%, linear-gradient(#ffe08a, #c78a14);
+        --tier-symbol: #241700;
+        --tier-border: #e0ab35;
+        --tier-glow: rgb(224 171 53 / 0.35);
+    }
+
+    .tier-prismatic {
+        --tier: url("../assets/icons/tiers/Prismatic.png") center / 100% 100%, conic-gradient(from 30deg, #ff9ad5, #ffd98a, #b6ff9e, #7ff0ff, #a9a4ff, #ff9ad5);
+        --tier-symbol: #14101f;
+        --tier-border: #c9b8ff;
+        --tier-glow: rgb(169 164 255 / 0.6);
+    }
+
+    .tier-unique {
+        --tier: url("../assets/icons/tiers/Unique.png") center / 100% 100%, linear-gradient(#f4606e, #f07f1f 50%, #e8780a);
+        --tier-symbol: #240a00;
+        --tier-border: #f59a4a;
+        --tier-glow: rgb(240 127 31 / 0.45);
+    }
+
+    .group-icon {
+        width: 2.75rem;
+        aspect-ratio: 89 / 103;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        background: var(--tier);
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    }
+
+    /* Icons are white with a soft black shadow: luminance keeps only the symbol */
+    .group-icon-symbol {
+        width: 1.625rem;
+        height: 1.625rem;
+        background: var(--tier-symbol);
+        mask: center / contain no-repeat;
+        mask-mode: luminance;
+    }
+}

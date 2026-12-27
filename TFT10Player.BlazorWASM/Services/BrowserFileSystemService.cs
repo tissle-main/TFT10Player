@@ -6,7 +6,8 @@ namespace TFT10Player.BlazorWASM.Services;
 public sealed class BrowserFileSystemService(IStorageManagerService StorageManager)
 {
     #region Static
-    private const string RootFolder = "TFT10Player";
+    private const string RootFolder = "Tracks"; // opus-file.js reads from it
+    private const string LegacyRootFolder = "TFT10Player";
 
     private static readonly FileSystemGetDirectoryOptions GetRootDirectoryOptions = new()
     {
@@ -49,16 +50,30 @@ public sealed class BrowserFileSystemService(IStorageManagerService StorageManag
         FileSystemFileHandle file_handle = await GetFileHandleAsync(file_name);
         return await file_handle.GetFileAsync();
     }
-    public async ValueTask<bool> FileExistsAsync(string file_name)
+    /// <summary>An interrupted write leaves an empty file, so existence alone is not enough.</summary>
+    public async ValueTask<bool> FileHasDataAsync(string file_name)
     {
         try
         {
-            await GetFileHandleAsync(file_name);
-            return true;
+            await using JSFile file = await GetFileAsync(file_name);
+            return await file.GetSizeAsync() > 0;
         }
         catch
         {
             return false;
+        }
+    }
+    /// <summary>Earlier versions kept 4.3 GB of raw PCM here.</summary>
+    public async ValueTask RemoveLegacyFilesAsync()
+    {
+        try
+        {
+            FileSystemDirectoryHandle root_directory_handle = await StorageManager.GetOriginPrivateDirectoryAsync();
+            await root_directory_handle.RemoveEntryAsync(LegacyRootFolder, RemoveRootDirectioryOptions);
+        }
+        catch
+        {
+            // already removed
         }
     }
     public async ValueTask ClearAllAsync()

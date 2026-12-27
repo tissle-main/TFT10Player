@@ -61,3 +61,6 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+
+*.opus binary
+TFT10Player.BlazorWASM/wwwroot/js/lib/opus-decoder.js -text

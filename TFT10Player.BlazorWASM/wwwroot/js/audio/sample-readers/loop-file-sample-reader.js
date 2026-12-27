@@ -1,6 +1,5 @@
 ﻿// LoopFileSampleReader.js
 import { SampleReader } from "./sample-reader.js";
-import { FileSampleReader } from "./file-sample-reader.js";
 import { SmoothEndSampleReader } from "./smooth-end-sample-reader.js";
 
 export class LoopFileSampleReader extends SampleReader {
@@ -8,8 +7,8 @@ export class LoopFileSampleReader extends SampleReader {
     /* ========= Instance ========= */
 
     /**
-     * @param {FileSampleReader} fileReader1
-     * @param {FileSampleReader} fileReader2
+     * @param {SampleReader} fileReader1
+     * @param {SampleReader} fileReader2
      * @param {number} loopStart  // in samples
      */
     constructor(fileReader1, fileReader2, loopStart) {
@@ -49,6 +48,10 @@ export class LoopFileSampleReader extends SampleReader {
     }
 
     set position(value) {
+        // Files have tails of different length: past the end of this one, use the same point of the next loop
+        if (value >= this.count) {
+            value -= this.loopStart;
+        }
         this.smoothEndReader1.position = value;
     }
 
@@ -119,17 +122,4 @@ export class LoopFileSampleReader extends SampleReader {
         this.buffer = null;
     }
 
-    /* ========= Factory ========= */
-
-    /**
-     * @param {string} filename
-     * @param {number} loopStart
-     */
-    static async open(filename, loopStart) {
-        const handle = await FileSampleReader.createHandle(filename);
-        const size = handle.getSize();
-        const r1 = new FileSampleReader(handle, size);
-        const r2 = new FileSampleReader(handle, size);
-        return new LoopFileSampleReader(r1, r2, loopStart);
-    }
 }

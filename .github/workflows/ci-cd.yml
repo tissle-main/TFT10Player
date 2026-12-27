@@ -1,0 +1,79 @@
+name: CI/CD
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Test the audio core
+        run: node --test tests/*.test.js
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download the group icons unless they are in the repository
+        run: test -f TFT10Player.BlazorWASM/wwwroot/assets/icons/KDA.png || dotnet run scripts/DownloadIcons.cs
+
+      # Has to be done before publishing: the service worker checks the hash of index.html
+      - name: Set the base path of GitHub Pages
+        run: |
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' TFT10Player.BlazorWASM/wwwroot/index.html
+          grep '<base href="/${{ github.event.repository.name }}/" />' TFT10Player.BlazorWASM/wwwroot/index.html
+
+      - name: Publish
+        run: dotnet publish TFT10Player.BlazorWASM -c Release -o publish
+
+      # GitHub Pages shows 404.html for /Load and /Main, and the Blazor router takes it from there
+      - name: Support direct links to pages
+        run: cp publish/wwwroot/index.html publish/wwwroot/404.html
+
+      - name: Show the size of the site
+        run: du -sh publish/wwwroot
+
+      - name: Try the site in a browser
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium-headless-shell
+          node tests/smoke.mjs publish/wwwroot '/${{ github.event.repository.name }}/'
+
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot
+          path: smoke.png
+          if-no-files-found: ignore
+
+      - if: github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -6,68 +6,68 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
 {
     #region Static
     internal static readonly FrozenDictionary<string, string> Server_Local_Paths = FrozenDictionary.Create(
-        new KeyValuePair<string, string>("TFT10Player/Start.pcm", "Start.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/End.pcm", "End.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Country_Drums.pcm", "Early_Country_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Country_Main.pcm", "Early_Country_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Disco_Drums.pcm", "Early_Disco_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Disco_Main.pcm", "Early_Disco_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_EDM_Drums.pcm", "Early_EDM_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_EDM_Main.pcm", "Early_EDM_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_EightBit_Drums.pcm", "Early_EightBit_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_EightBit_Main.pcm", "Early_EightBit_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Emo_Drums.pcm", "Early_Emo_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Emo_Main.pcm", "Early_Emo_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Heartsteel_Drums.pcm", "Early_Heartsteel_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Heartsteel_Main.pcm", "Early_Heartsteel_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Heartsteel_Secondary.pcm", "Early_Heartsteel_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Hyperpop_Main.pcm", "Early_Hyperpop_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_ILLBeats_Drums.pcm", "Early_ILLBeats_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Jazz_Main.pcm", "Early_Jazz_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_KDA_Drums.pcm", "Early_KDA_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_KDA_Main.pcm", "Early_KDA_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_KDA_Secondary.pcm", "Early_KDA_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Maestro_Main.pcm", "Early_Maestro_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_MixMaster_Drums.pcm", "Early_MixMaster_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_NoOrigin_Main.pcm", "Early_NoOrigin_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Pentakill_Drums.pcm", "Early_Pentakill_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Pentakill_Main.pcm", "Early_Pentakill_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Pentakill_Secondary.pcm", "Early_Pentakill_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Punk_Drums.pcm", "Early_Punk_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_Punk_Main.pcm", "Early_Punk_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_TrueDamage_Drums.pcm", "Early_TrueDamage_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_TrueDamage_Main.pcm", "Early_TrueDamage_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Early_TrueDamage_Secondary.pcm", "Early_TrueDamage_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Country_Drums.pcm", "Late_Country_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Country_Main.pcm", "Late_Country_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Disco_Drums.pcm", "Late_Disco_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Disco_Main.pcm", "Late_Disco_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_EDM_Drums.pcm", "Late_EDM_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_EDM_Main.pcm", "Late_EDM_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_EightBit_Drums.pcm", "Late_EightBit_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_EightBit_Main.pcm", "Late_EightBit_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Emo_Drums.pcm", "Late_Emo_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Emo_Main.pcm", "Late_Emo_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Heartsteel_Drums.pcm", "Late_Heartsteel_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Heartsteel_Main.pcm", "Late_Heartsteel_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Heartsteel_Secondary.pcm", "Late_Heartsteel_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Hyperpop_Main.pcm", "Late_Hyperpop_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_ILLBeats_Drums.pcm", "Late_ILLBeats_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Jazz_Main.pcm", "Late_Jazz_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_KDA_Drums.pcm", "Late_KDA_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_KDA_Main.pcm", "Late_KDA_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_KDA_Secondary.pcm", "Late_KDA_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Maestro_Main.pcm", "Late_Maestro_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_MixMaster_Drums.pcm", "Late_MixMaster_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_NoOrigin_Main.pcm", "Late_NoOrigin_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Pentakill_Drums.pcm", "Late_Pentakill_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Pentakill_Main.pcm", "Late_Pentakill_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Pentakill_Secondary.pcm", "Late_Pentakill_Secondary.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Punk_Drums.pcm", "Late_Punk_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_Punk_Main.pcm", "Late_Punk_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_TrueDamage_Drums.pcm", "Late_TrueDamage_Drums.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_TrueDamage_Main.pcm", "Late_TrueDamage_Main.pcm"),
-        new KeyValuePair<string, string>("TFT10Player/Late_TrueDamage_Secondary.pcm", "Late_TrueDamage_Secondary.pcm")
+        new KeyValuePair<string, string>("assets/tracks/Start.opus", "Start.opus"),
+        new KeyValuePair<string, string>("assets/tracks/End.opus", "End.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Country_Drums.opus", "Early_Country_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Country_Main.opus", "Early_Country_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Disco_Drums.opus", "Early_Disco_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Disco_Main.opus", "Early_Disco_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_EDM_Drums.opus", "Early_EDM_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_EDM_Main.opus", "Early_EDM_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_EightBit_Drums.opus", "Early_EightBit_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_EightBit_Main.opus", "Early_EightBit_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Emo_Drums.opus", "Early_Emo_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Emo_Main.opus", "Early_Emo_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Heartsteel_Drums.opus", "Early_Heartsteel_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Heartsteel_Main.opus", "Early_Heartsteel_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Heartsteel_Secondary.opus", "Early_Heartsteel_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Hyperpop_Main.opus", "Early_Hyperpop_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_ILLBeats_Drums.opus", "Early_ILLBeats_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Jazz_Main.opus", "Early_Jazz_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_KDA_Drums.opus", "Early_KDA_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_KDA_Main.opus", "Early_KDA_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_KDA_Secondary.opus", "Early_KDA_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Maestro_Main.opus", "Early_Maestro_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_MixMaster_Drums.opus", "Early_MixMaster_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_NoOrigin_Main.opus", "Early_NoOrigin_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Pentakill_Drums.opus", "Early_Pentakill_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Pentakill_Main.opus", "Early_Pentakill_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Pentakill_Secondary.opus", "Early_Pentakill_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Punk_Drums.opus", "Early_Punk_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_Punk_Main.opus", "Early_Punk_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_TrueDamage_Drums.opus", "Early_TrueDamage_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_TrueDamage_Main.opus", "Early_TrueDamage_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Early_TrueDamage_Secondary.opus", "Early_TrueDamage_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Country_Drums.opus", "Late_Country_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Country_Main.opus", "Late_Country_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Disco_Drums.opus", "Late_Disco_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Disco_Main.opus", "Late_Disco_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_EDM_Drums.opus", "Late_EDM_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_EDM_Main.opus", "Late_EDM_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_EightBit_Drums.opus", "Late_EightBit_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_EightBit_Main.opus", "Late_EightBit_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Emo_Drums.opus", "Late_Emo_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Emo_Main.opus", "Late_Emo_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Heartsteel_Drums.opus", "Late_Heartsteel_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Heartsteel_Main.opus", "Late_Heartsteel_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Heartsteel_Secondary.opus", "Late_Heartsteel_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Hyperpop_Main.opus", "Late_Hyperpop_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_ILLBeats_Drums.opus", "Late_ILLBeats_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Jazz_Main.opus", "Late_Jazz_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_KDA_Drums.opus", "Late_KDA_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_KDA_Main.opus", "Late_KDA_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_KDA_Secondary.opus", "Late_KDA_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Maestro_Main.opus", "Late_Maestro_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_MixMaster_Drums.opus", "Late_MixMaster_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_NoOrigin_Main.opus", "Late_NoOrigin_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Pentakill_Drums.opus", "Late_Pentakill_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Pentakill_Main.opus", "Late_Pentakill_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Pentakill_Secondary.opus", "Late_Pentakill_Secondary.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Punk_Drums.opus", "Late_Punk_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_Punk_Main.opus", "Late_Punk_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_TrueDamage_Drums.opus", "Late_TrueDamage_Drums.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_TrueDamage_Main.opus", "Late_TrueDamage_Main.opus"),
+        new KeyValuePair<string, string>("assets/tracks/Late_TrueDamage_Secondary.opus", "Late_TrueDamage_Secondary.opus")
     );
     #endregion
 
@@ -81,6 +81,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
     {
         FileCachingProgress.Retry = false;
         FileCachingProgress.CachedFiles = 0;
+        await FileSystem.RemoveLegacyFilesAsync();
         Dictionary<string, string> failed_paths = [];
         foreach(KeyValuePair<string, string> server_local_path in Server_Local_Paths)
         {
@@ -88,8 +89,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
                 FileCachingProgress.CurrentAction = FileCachingAction.Validating;
-                await Task.Delay(250);
-                if(await FileSystem.FileExistsAsync(server_local_path.Value) is false)
+                if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
                     await CacheFileAsync(server_local_path);
@@ -114,8 +114,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
                 FileCachingProgress.CurrentAction = FileCachingAction.Validating;
-                await Task.Delay(250);
-                if(await FileSystem.FileExistsAsync(server_local_path.Value) is false)
+                if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
                     await CacheFileAsync(server_local_path);

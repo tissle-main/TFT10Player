@@ -1,0 +1,295 @@
+import { SampleReader } from "./sample-readers/sample-reader.js";
+import { FadeState } from "./sample-readers/fade-sample-reader.js";
+import { Tracks } from "./tracks/tracks.js";
+import { TrackPeriod } from "./tracks/track-period.js";
+
+/** @typedef {{ group: number, type: number }} TrackId */
+/** @typedef {import("./sample-readers/fade-sample-reader.js").FadeSampleReader} FadeSampleReader */
+
+const keyOf = ({ group, type }) => `${group}:${type}`;
+
+/**
+ * Plays the set of tracks it is told to play and nothing else.
+ *
+ * - `tracks` is what should sound. It does not depend on the period.
+ * - `voices` is what sounds right now, including voices that are still fading out.
+ * - `position` is the clock of the mix. It does not depend on which voices exist.
+ *
+ * Changing the period and restarting are transitions: all voices fade out, then the
+ * new state starts from position 0 with whatever `tracks` holds at that moment.
+ */
+export class Mixer extends SampleReader
+{
+    constructor()
+    {
+        super();
+        this.period = TrackPeriod.Early;
+        this._position = 0;
+        this.looped = false;     // at least one loop has passed, so tails of the previous one are sounding
+        this.running = false;    // the clock waits for the first sound
+
+        /** @type {Map<string, TrackId>} */
+        this.tracks = new Map();
+        /** @type {Map<FadeSampleReader, string>} reader -> track key */
+        this.voices = new Map();
+        /** @type {FadeSampleReader | null} */
+        this.intro = null;
+        /** @type {{ period: number, intro: boolean } | null} */
+        this.transition = null;
+
+        /** Called on the exact sample where the intro expects the first track */
+        this.onIntroHandoff = null;
+        /** Called when a transition is completed or the intro is over */
+        this.onChanged = null;
+
+        this.buffer = new Float32Array(0);
+    }
+
+    /* ========= Commands ========= */
+
+    /**
+     * @param {Iterable<TrackId>} tracks
+     * @param {boolean} keepIntro let the intro play to its end under the new tracks
+     */
+    setTracks(tracks, keepIntro = false)
+    {
+        this.tracks = new Map();
+        for (const { group, type } of tracks)
+        {
+            if (Tracks.findTrack(this.period, group, type) !== undefined)
+            {
+                this.tracks.set(keyOf({ group, type }), { group, type });
+            }
+        }
+        if (this.transition !== null)
+        {
+            // the transition picks the new set up when it completes
+            this.transition.intro &&= keepIntro;
+            return;
+        }
+        if (!keepIntro)
+        {
+            this.intro?.fadeOut();
+        }
+        this._syncVoices();
+    }
+
+    /** The period that is playing or, during a transition, the one that is about to */
+    get targetPeriod()
+    {
+        return this.transition?.period ?? this.period;
+    }
+
+    setPeriod(period)
+    {
+        if (period === this.targetPeriod)
+        {
+            return;
+        }
+        if (period === this.period && !this.transition.intro)
+        {
+            // changed back before the fade out has finished
+            this.transition = null;
+            this._syncVoices();
+            return;
+        }
+        this._beginTransition(period, false);
+    }
+
+    /**
+     * Start from the beginning of the early period
+     * @param {boolean} intro
+     */
+    restart(intro)
+    {
+        this.tracks = new Map();
+        this._beginTransition(TrackPeriod.Early, intro);
+    }
+
+    /** The intro is playing or about to, and the first track has not joined it yet */
+    get isBeforeHandoff()
+    {
+        if (this.transition !== null)
+        {
+            return this.transition.intro;
+        }
+        return this.intro !== null
+            && this.intro.fadingState !== FadeState.FadingOut
+            && this._position < Tracks.introHandoff;
+    }
+
+    /* ========= Voices ========= */
+
+    _syncVoices()
+    {
+        for (const [reader, key] of this.voices)
+        {
+            if (!this.tracks.has(key))
+            {
+                reader.fadeOut();
+            }
+        }
+        for (const [key, { group, type }] of this.tracks)
+        {
+            const { reader } = Tracks.findTrack(this.period, group, type);
+            if (!this.voices.has(reader))
+            {
+                this._addVoice(reader, key);
+                reader.silence();
+            }
+            reader.fadeIn();
+        }
+    }
+
+    _addVoice(reader, key)
+    {
+        // The same moment exists twice in a file: near the start and, with the tail of the previous loop, after loopStart
+        const withTail = this._position + Tracks.loopStart(this.period);
+        reader.position = this.looped && withTail < reader.count ? withTail : this._position;
+        this.voices.set(reader, key);
+        this.running = true;
+    }
+
+    _removeSilentVoices()
+    {
+        const isSilent = reader => reader.fadePosition === 0 && reader.fadingState !== FadeState.FadingIn;
+        for (const reader of this.voices.keys())
+        {
+            if (isSilent(reader))
+            {
+                this.voices.delete(reader);
+            }
+        }
+        if (this.intro !== null && (isSilent(this.intro) || this.intro.position >= this.intro.count))
+        {
+            this.intro = null;
+            this.onChanged?.();
+        }
+    }
+
+    /* ========= Transition ========= */
+
+    _beginTransition(period, intro)
+    {
+        this.transition = { period, intro };
+        for (const reader of this.voices.keys())
+        {
+            reader.fadeOut();
+        }
+        this.intro?.fadeOut();
+    }
+
+    _completeTransition()
+    {
+        const { period, intro } = this.transition;
+        this.transition = null;
+        this.voices.clear();
+        this.period = period;
+        this._position = 0;
+        this.looped = false;
+        this.intro = null;
+        if (intro)
+        {
+            this.intro = Tracks.startTrack;
+            this.intro.position = 0;
+            this.intro.fullVolume();
+            this.running = true;
+        }
+        for (const [key, { group, type }] of this.tracks)
+        {
+            const { reader } = Tracks.findTrack(period, group, type);
+            this._addVoice(reader, key);
+            reader.fullVolume();
+        }
+        this.onChanged?.();
+    }
+
+    /* ========= SampleReader ========= */
+
+    get count()
+    {
+        return Infinity;
+    }
+
+    get position()
+    {
+        return this._position;
+    }
+
+    /**
+     * @param {Float32Array} buffer
+     */
+    read(buffer)
+    {
+        while (buffer.length > 0)
+        {
+            const length = Math.min(buffer.length, this._samplesToNextChange());
+            this._mix(buffer.subarray(0, length));
+            this._advance(length);
+            buffer = buffer.subarray(length);
+        }
+    }
+
+    /** How far the current state is valid. Splitting there keeps the changes sample accurate. */
+    _samplesToNextChange()
+    {
+        if (this.transition !== null)
+        {
+            let frames = this.intro?.fadePosition ?? 0;
+            for (const reader of this.voices.keys())
+            {
+                frames = Math.max(frames, reader.fadePosition);
+            }
+            if (frames > 0)
+            {
+                return frames * SampleReader.ChannelCount;
+            }
+            this._completeTransition();
+        }
+        if (this.isBeforeHandoff)
+        {
+            return Tracks.introHandoff - this._position;
+        }
+        return Infinity;
+    }
+
+    _mix(buffer)
+    {
+        buffer.fill(0);
+        if (this.buffer.length < buffer.length)
+        {
+            this.buffer = new Float32Array(buffer.length);
+        }
+        const span = this.buffer.subarray(0, buffer.length);
+        const readers = [...this.voices.keys()];
+        if (this.intro !== null)
+        {
+            readers.push(this.intro);
+        }
+        for (const reader of readers)
+        {
+            reader.read(span);
+            SampleReader.fastAdd(buffer, span);
+        }
+    }
+
+    _advance(length)
+    {
+        const beforeHandoff = this.transition === null && this.isBeforeHandoff;
+        if (this.running)
+        {
+            this._position += length;
+            const loopStart = Tracks.loopStart(this.period);
+            if (this._position >= loopStart)
+            {
+                this._position -= loopStart;
+                this.looped = true;
+            }
+        }
+        this._removeSilentVoices();
+        if (beforeHandoff && this._position >= Tracks.introHandoff)
+        {
+            this.onIntroHandoff?.();
+        }
+    }
+}

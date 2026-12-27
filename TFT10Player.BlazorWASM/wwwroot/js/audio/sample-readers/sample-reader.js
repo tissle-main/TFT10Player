@@ -7,8 +7,15 @@ export class SampleReader {
     static FramesPerSecond = 48000;
     static SamplesPerSecond = 96000;
 
+    static secondsToFrames(seconds) {
+        return Math.floor(seconds * SampleReader.FramesPerSecond);
+    }
+
+    /**
+     * Always a whole number of stereo frames, otherwise L and R get swapped
+     */
     static secondsToSamples(seconds) {
-        return Math.floor(seconds * SampleReader.SamplesPerSecond);
+        return SampleReader.secondsToFrames(seconds) * SampleReader.ChannelCount;
     }
 
     /**

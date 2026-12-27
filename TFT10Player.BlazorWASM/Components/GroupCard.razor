@@ -1,0 +1,38 @@
+﻿<section class="group-card tier-@Tier.ToString().ToLowerInvariant() flex flex-col gap-2 p-3">
+    <div class="flex items-center gap-3">
+        <div class="group-icon" title=@(Tier is GroupTier.None ? null : Tier.ToString())>
+            <div class="group-icon-symbol" style="mask-image: url('@IconPath')"></div>
+        </div>
+        <h2 class="text-xl">@Name</h2>
+    </div>
+    <div class="flex flex-col">
+        @foreach(TrackId track in Tracks)
+        {
+            <label class="flex cursor-pointer items-center gap-2 py-1 hover:text-white" @key=@track>
+                <input class="size-4 cursor-pointer accent-violet-500" type="checkbox" checked=@Selected.Contains(track) @onchange=@(e => OnToggle.InvokeAsync((track, e.Value is true))) />
+                @track.Type
+            </label>
+        }
+    </div>
+</section>
+
+@code
+{
+    [Parameter, EditorRequired] public TrackGroup Group { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<TrackId> Tracks { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<TrackId> Selected { get; set; } = [];
+    [Parameter] public EventCallback<(TrackId Track, bool Enabled)> OnToggle { get; set; }
+
+    private GroupTier Tier => GroupTiers.Of(Group, Tracks.Count(Selected.Contains));
+    private string IconPath => Group is TrackGroup.NoOrigin ? "assets/icons/NoOrigin.svg" : $"assets/icons/{Group}.png";
+    private string Name => Group switch
+    {
+        TrackGroup.NoOrigin => "No Origin",
+        TrackGroup.ILLBeats => "ILLBEATS",
+        TrackGroup.MixMaster => "Mixmaster",
+        TrackGroup.EightBit => "8-bit",
+        TrackGroup.KDA => "K/DA",
+        TrackGroup.TrueDamage => "True Damage",
+        _ => Group.ToString()
+    };
+}

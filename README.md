@@ -3,8 +3,27 @@
 2. Installed Node.js
 
 # RUN
-1. Run TFT10Player.TrackConverter project. Wait until it finishes
+1. Once: `dotnet run scripts/DownloadIcons.cs` to get the group icons
 2. Run TFT10Player.BlazorWASM project. Enjoy
 
 # DEVELOPMENT
 1. Installed TailwindCSS VS2022 extension
+2. Tests of the audio core: `node --test tests/*.test.js` (Node.js 22+)
+3. Test of the published site: `node tests/smoke.mjs <wwwroot> /TFT10Player/` (needs `npm install --no-save playwright`)
+
+# DEPLOYMENT
+`.github/workflows/ci-cd.yml` tests and builds every push, and publishes `master` to GitHub Pages.
+Once: Settings > Pages > Build and deployment > Source: GitHub Actions.
+
+# TRACKS
+`wwwroot/assets/tracks` holds Opus, 192 kbit/s, made with `ffmpeg -i track.wav -c:a libopus -b:a 192k track.opus`.
+The original 16-bit WAV files are in the git history, in `TFT10Player.TrackConverter/Wav` of commit `e847f79`.
+
+# ARCHITECTURE
+- `wwwroot/js/audio/mixer.js` plays the set of tracks it is told to and keeps the clock
+- `wwwroot/js/audio/opus-file.js` and `sample-readers/opus-sample-reader.js` decode the tracks piece by piece
+- `wwwroot/js/audio/player.js` decides what to play: random and manual modes
+- `wwwroot/js/tft-player-worker.js` runs the player, `wwwroot/js/main.js` connects it to Blazor (`TFTPlayerInteropService`)
+
+# LEGAL
+TFT10Player was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.

@@ -74,7 +74,7 @@
     }
     private async ValueTask CacheAllAsync()
     {
-        await ShowProgressTextAsync("Starting...");
+        CustomProgressText = null;
         if(await FileCacher.CacheAllAsync() is false)
         {
             ShowRetryModal = true;
@@ -82,8 +82,7 @@
         }
         else
         {
-            await ShowProgressTextAsync("Redirecting...");
-            Navigator.NavigateTo("/Main");
+            Navigator.NavigateTo("Main");
         }
     }
     private async Task OnRetryAsync()
@@ -94,7 +93,7 @@
     }
     private void OnCancel()
     {
-        Navigator.NavigateTo("/");
+        Navigator.NavigateTo("./");
     }
     private async Task OnContinueAsync()
     {
@@ -104,14 +103,6 @@
     }
     private void OnExit()
     {
-        Navigator.NavigateTo("/");
-    }
-    private async ValueTask ShowProgressTextAsync(string text)
-    {
-        CustomProgressText = text;
-        await InvokeAsync(StateHasChanged);
-        await Task.Delay(2000);
-        CustomProgressText = null;
-        await InvokeAsync(StateHasChanged);
+        Navigator.NavigateTo("./");
     }
 }
