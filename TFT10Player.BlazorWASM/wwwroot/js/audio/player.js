@@ -6,6 +6,7 @@ import { pickRandomMix } from "./random-mix.js";
 import { TrackGroup } from "./tracks/track-group.js";
 import { TrackPeriod } from "./tracks/track-period.js";
 import { TrackType } from "./tracks/track-type.js";
+import { Tracks } from "./tracks/tracks.js";
 
 const introTrack = { group: TrackGroup.NoOrigin, type: TrackType.Main };
 
@@ -126,6 +127,15 @@ export class Player
         this._notify();
     }
 
+    /** @param {number} seconds from the start of the loop */
+    seek(seconds)
+    {
+        if (Number.isFinite(seconds))
+        {
+            this.mixer.seek(SampleReader.secondsToSamples(seconds));
+        }
+    }
+
     /** @param {Partial<Player["randomOptions"]>} options takes effect from the next timer */
     setRandomOptions(options)
     {
@@ -149,12 +159,19 @@ export class Player
 
     /* ========= State ========= */
 
+    /** Seconds from the start of the loop */
+    get position()
+    {
+        return this.mixer.targetPosition / SampleReader.SamplesPerSecond;
+    }
+
     getState()
     {
         return {
             mode: this.mode,
             started: this.started,
             period: this.mixer.targetPeriod,
+            duration: Tracks.loopStart(this.mixer.targetPeriod) / SampleReader.SamplesPerSecond,
             tracks: [...this.mixer.tracks.values()],
             intro: this.mixer.transition?.intro ?? this.mixer.intro !== null,
             randomOptions: this.randomOptions

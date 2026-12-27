@@ -4,7 +4,7 @@ const headroom = 0.7; // stems are summed as is and go above 1.0
 
 let current = null;
 
-/** @param dotnet DotNetObjectReference with OnState and OnError */
+/** @param dotnet DotNetObjectReference with OnState, OnPosition and OnError */
 export async function open(dotnet)
 {
     await close();
@@ -20,6 +20,11 @@ export async function open(dotnet)
             if (data.type === "error")
             {
                 reject(new Error(data.message));
+                return;
+            }
+            if (data.type === "position")
+            {
+                dotnet.invokeMethodAsync("OnPosition", data.position);
                 return;
             }
             dotnet.invokeMethodAsync("OnState", data.state);

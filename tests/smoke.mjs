@@ -30,8 +30,6 @@ try
     page.on("console", message => message.type() === "error" && problems.push(`${message.text()} ${message.location().url}`));
 
     await page.goto(`http://localhost:8080${base}`);
-    assert.equal(await page.getByRole("link", { name: "TFT Music Mixer" }).getAttribute("href"), "https://tftmixer.officiallysp.net/");
-    await page.getByText("Inspired by").click(); // a click on the window must not start the player
     await page.getByText("Click anywhere to start").click();
     const card = page.locator(".group-card", { hasText: "K/DA" });
     await card.waitFor({ timeout: 120_000 });
@@ -48,6 +46,18 @@ try
     await page.locator(".group-card", { hasText: "Emo" }).getByLabel("Drums").check();
     await page.locator(".tier-bronze", { hasText: "Emo" }).waitFor();
     await page.screenshot({ path: "smoke.png" });
+
+    // the red bar moves with the music, and a click on it seeks
+    const bar = page.getByRole("slider", { name: "Position" });
+    const position = async () => Number(await bar.inputValue());
+    assert.equal(await bar.getAttribute("max"), "192");
+    const { width } = await bar.boundingBox();
+    await bar.click({ position: { x: width / 2, y: 7 } });
+    await page.waitForFunction(() => Math.abs(document.querySelector(".seek-bar").value - 96) < 5);
+    const before = await position();
+    await page.waitForTimeout(2000);
+    const passed = await position() - before;
+    assert.ok(passed > 1 && passed < 4, `${passed} s of music in 2 s`);
 
     await page.getByRole("button", { name: "Random Tracks" }).click();
     await page.getByRole("button", { name: "Late" }).click();

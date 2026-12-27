@@ -7,4 +7,4 @@ public enum PlayerMode
     Manual = 1
 }
 public sealed record RandomOptions(int MinTracksMinutes, int MaxTracksMinutes, int MinPeriodMinutes, int MaxPeriodMinutes);
-public sealed record PlayerState(PlayerMode Mode, bool Started, TrackPeriod Period, TrackId[] Tracks, bool Intro, RandomOptions RandomOptions);
+public sealed record PlayerState(PlayerMode Mode, bool Started, TrackPeriod Period, double Duration, TrackId[] Tracks, bool Intro, RandomOptions RandomOptions);

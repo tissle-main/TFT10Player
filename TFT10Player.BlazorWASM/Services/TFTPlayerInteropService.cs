@@ -17,10 +17,16 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDi
     public string? Error { get; private set; }
     public event Action? StateChanged;
 
+    /// <summary>Seconds from the start of the loop, see <see cref="PlayerState.Duration"/>.</summary>
+    public double Position { get; private set; }
+    /// <summary>Separate from <see cref="StateChanged"/>, because it is raised several times a second.</summary>
+    public event Action? PositionChanged;
+
     public async ValueTask OpenAsync()
     {
         State = null;
         Error = null;
+        Position = 0;
         try
         {
             module ??= await thisJSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/main.js");
@@ -77,6 +83,12 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDi
     {
         return SendAsync("changePeriod");
     }
+    /// <param name="seconds">From the start of the loop.</param>
+    public ValueTask SeekAsync(double seconds)
+    {
+        Position = seconds; // the answer of the player comes a bit later, and the bar must not jump back meanwhile
+        return SendAsync("seek", seconds);
+    }
     public ValueTask SetRandomOptionsAsync(RandomOptions options)
     {
         return SendAsync("setRandomOptions", options);
@@ -99,6 +111,12 @@ public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDi
     {
         State = state;
         StateChanged?.Invoke();
+    }
+    [JSInvokable]
+    public void OnPosition(double position)
+    {
+        Position = position;
+        PositionChanged?.Invoke();
     }
     [JSInvokable]
     public void OnError(string message)

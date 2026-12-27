@@ -82,11 +82,16 @@
     </aside>
     @if(State is not null)
     {
-        <div class="grid flex-1 grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
-            @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
-            {
-                <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
-            }
+        <div class="flex flex-1 flex-col gap-3">
+            <div class="grid grid-cols-2 content-start gap-2 md:grid-cols-3 lg:grid-cols-4 roomy:gap-3">
+                @foreach(IGrouping<TrackGroup, TrackId> group in Groups)
+                {
+                    <GroupCard @key=@group.Key Group=@group.Key Tracks=@([.. group]) Selected=@State.Tracks OnToggle=@ToggleAsync />
+                }
+            </div>
+            <div class="sticky bottom-0 bg-black/80 py-2 md:static md:bg-transparent md:py-0">
+                <SeekBar Duration=@State.Duration />
+            </div>
         </div>
     }
 </main>

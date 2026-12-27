@@ -186,4 +186,44 @@ code {
         mask: center / contain no-repeat;
         mask-mode: luminance;
     }
+
+    /* The thumb is 14px wide, and its center has to match the end of the red part */
+    .seek-bar {
+        --filled: calc(7px + var(--progress) * (100% - 14px));
+        appearance: none;
+        flex: 1;
+        min-width: 0;
+        height: 14px;
+        cursor: pointer;
+        background: linear-gradient(to right, #f00 var(--filled), rgb(255 255 255 / 0.3) var(--filled)) center / 100% 4px no-repeat;
+    }
+
+        .seek-bar:hover {
+            background-size: 100% 6px;
+        }
+
+        .seek-bar::-webkit-slider-runnable-track {
+            appearance: none;
+            background: none;
+        }
+
+        .seek-bar::-webkit-slider-thumb {
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f00;
+        }
+
+        .seek-bar::-moz-range-track {
+            background: none;
+        }
+
+        .seek-bar::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border: none;
+            border-radius: 50%;
+            background: #f00;
+        }
 }

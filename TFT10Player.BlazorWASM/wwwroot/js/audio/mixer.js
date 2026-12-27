@@ -6,6 +6,9 @@ import { TrackPeriod } from "./tracks/track-period.js";
 /** @typedef {{ group: number, type: number }} TrackId */
 /** @typedef {import("./sample-readers/fade-sample-reader.js").FadeSampleReader} FadeSampleReader */
 
+/** A jump is hidden behind a very short fade, otherwise it clicks. In samples. */
+const rampSamples = SampleReader.secondsToSamples(0.01);
+
 const keyOf = ({ group, type }) => `${group}:${type}`;
 
 /**
@@ -36,6 +39,10 @@ export class Mixer extends SampleReader
         this.intro = null;
         /** @type {{ period: number, intro: boolean } | null} */
         this.transition = null;
+
+        /** @type {{ position: number, left: number } | null} a jump that waits for the ramp down to finish */
+        this.jump = null;
+        this.rampUp = 0; // samples left
 
         /** Called on the exact sample where the intro expects the first track */
         this.onIntroHandoff = null;
@@ -106,6 +113,26 @@ export class Mixer extends SampleReader
         this._beginTransition(TrackPeriod.Early, intro);
     }
 
+    /**
+     * Jump inside the loop
+     * @param {number} position in samples
+     */
+    seek(position)
+    {
+        if (this.transition !== null)
+        {
+            return; // it starts from 0 anyway
+        }
+        position = Math.max(0, Math.min(position, Tracks.loopStart(this.period) - SampleReader.ChannelCount)) & ~1;
+        this.jump = { position, left: this.jump?.left ?? rampSamples };
+    }
+
+    /** Where the mix is or, right after a seek, is about to be */
+    get targetPosition()
+    {
+        return this.jump?.position ?? this._position;
+    }
+
     /** The intro is playing or about to, and the first track has not joined it yet */
     get isBeforeHandoff()
     {
@@ -143,11 +170,16 @@ export class Mixer extends SampleReader
 
     _addVoice(reader, key)
     {
+        this._alignVoice(reader);
+        this.voices.set(reader, key);
+        this.running = true;
+    }
+
+    _alignVoice(reader)
+    {
         // The same moment exists twice in a file: near the start and, with the tail of the previous loop, after loopStart
         const withTail = this._position + Tracks.loopStart(this.period);
         reader.position = this.looped && withTail < reader.count ? withTail : this._position;
-        this.voices.set(reader, key);
-        this.running = true;
     }
 
     _removeSilentVoices()
@@ -167,11 +199,65 @@ export class Mixer extends SampleReader
         }
     }
 
+    /* ========= Jump ========= */
+
+    _completeJump()
+    {
+        const wasBeforeHandoff = this.isBeforeHandoff;
+        this._position = this.jump.position;
+        this.jump = null;
+        this.rampUp = rampSamples;
+        for (const reader of this.voices.keys())
+        {
+            this._alignVoice(reader);
+        }
+        if (this.intro === null)
+        {
+            return;
+        }
+        if (wasBeforeHandoff && this._position < this.intro.count)
+        {
+            this.intro.position = this._position;
+        }
+        else
+        {
+            this.intro = null; // skipped, or the first track has already joined and must not do it again
+        }
+        if (wasBeforeHandoff && this._position >= Tracks.introHandoff)
+        {
+            this.onIntroHandoff?.();
+        }
+        this.onChanged?.();
+    }
+
+    /** Volume around a jump, from 1 to 0 and back */
+    _applyRamp(buffer)
+    {
+        if (this.jump === null && this.rampUp === 0)
+        {
+            return;
+        }
+        for (let i = 0; i < buffer.length; i++)
+        {
+            if (this.jump !== null)
+            {
+                buffer[i] *= this.jump.left / rampSamples;
+                this.jump.left--;
+            }
+            else if (this.rampUp > 0)
+            {
+                buffer[i] *= 1 - this.rampUp / rampSamples;
+                this.rampUp--;
+            }
+        }
+    }
+
     /* ========= Transition ========= */
 
     _beginTransition(period, intro)
     {
         this.transition = { period, intro };
+        this.jump = null;
         for (const reader of this.voices.keys())
         {
             reader.fadeOut();
@@ -225,6 +311,7 @@ export class Mixer extends SampleReader
         {
             const length = Math.min(buffer.length, this._samplesToNextChange());
             this._mix(buffer.subarray(0, length));
+            this._applyRamp(buffer.subarray(0, length));
             this._advance(length);
             buffer = buffer.subarray(length);
         }
@@ -245,6 +332,14 @@ export class Mixer extends SampleReader
                 return frames * SampleReader.ChannelCount;
             }
             this._completeTransition();
+        }
+        if (this.jump !== null)
+        {
+            if (this.jump.left > 0)
+            {
+                return Math.min(this.jump.left, this.isBeforeHandoff ? Tracks.introHandoff - this._position : Infinity);
+            }
+            this._completeJump();
         }
         if (this.isBeforeHandoff)
         {

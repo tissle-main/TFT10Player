@@ -1,0 +1,46 @@
+﻿@implements IDisposable
+@inject TFTPlayerInteropService TFTPlayer
+
+<div class="flex items-center gap-3 text-sm text-neutral-300 tabular-nums">
+    <span>@Format(Shown)</span>
+    <input class="seek-bar" type="range" min="0" max=@ToAttribute(Duration) step="0.1" aria-label="Position" aria-valuetext=@Format(Shown)
+           style="--progress: @ToAttribute(Shown / Duration)" value=@ToAttribute(Shown) @oninput=@OnDrag @onchange=@OnDropAsync />
+    <span>@Format(Duration)</span>
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public double Duration { get; set; }
+
+    /// <summary>While the thumb is being dragged, the position of the player must not move it.</summary>
+    private double? Dragged { get; set; }
+    private double Shown => Math.Min(Dragged ?? TFTPlayer.Position, Duration);
+
+    protected override void OnInitialized()
+    {
+        TFTPlayer.PositionChanged += OnPositionChanged;
+    }
+    private void OnPositionChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+    private void OnDrag(ChangeEventArgs e)
+    {
+        Dragged = Parse(e);
+    }
+    private async Task OnDropAsync(ChangeEventArgs e)
+    {
+        Dragged = Parse(e);
+        await TFTPlayer.SeekAsync(Dragged.Value);
+        Dragged = null;
+    }
+
+    private static double Parse(ChangeEventArgs e) => double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+    private static string ToAttribute(double value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+    private static string Format(double seconds) => TimeSpan.FromSeconds(seconds).ToString(@"m\:ss");
+
+    public void Dispose()
+    {
+        TFTPlayer.PositionChanged -= OnPositionChanged;
+    }
+}

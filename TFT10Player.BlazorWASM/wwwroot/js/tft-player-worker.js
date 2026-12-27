@@ -3,7 +3,7 @@ import { Player } from "./audio/player.js";
 import { Tracks } from "./audio/tracks/tracks.js";
 
 const commands = new Set([
-    "start", "setMode", "setTrack", "clearTracks", "changeTracks", "changePeriod", "setRandomOptions"
+    "start", "setMode", "setTrack", "clearTracks", "changeTracks", "changePeriod", "seek", "setRandomOptions"
 ]);
 
 const player = new Player();
@@ -33,8 +33,17 @@ self.onmessage = async ({ data }) =>
     else if (data.type === "command" && commands.has(data.name))
     {
         player[data.name](...data.args);
+        sendPosition();
     }
 };
+
+let sentPosition = 0;
+
+function sendPosition()
+{
+    sentPosition = player.position;
+    self.postMessage({ type: "position", position: sentPosition });
+}
 
 function connect(port)
 {
@@ -45,6 +54,10 @@ function connect(port)
             const samples = new Float32Array(data.frames * 2);
             player.read(samples);
             port.postMessage({ type: "push", samples }, [samples.buffer]);
+            if (Math.abs(player.position - sentPosition) >= 0.25)
+            {
+                sendPosition();
+            }
         }
     };
 }

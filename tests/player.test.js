@@ -217,6 +217,71 @@ test("start plays the intro, hands over to NoOrigin on time and can be repeated"
     assert.equal(voices(player).length, player.getState().tracks.length);
 });
 
+test("seeking moves all voices, also behind the loop point, and does not click", () =>
+{
+    player.setTrack(G.KDA, T.Main, true);
+    player.setTrack(G.KDA, T.Drums, true);
+    play(player, 5);
+    for (const [seconds, expected] of [[100, 100], [0, 0], [191, 191], [-5, 0], [1000, 192]])
+    {
+        player.seek(seconds);
+        assert.ok(Math.abs(player.position - expected) < 0.001, "the position is known at once");
+        let level = buffer.at(-1);
+        for (let i = 0; i < 5; i++)
+        {
+            player.read(buffer);
+            for (let s = 0; s < buffer.length; s += 2)
+            {
+                // at the very end of the loop the fake signal itself starts with a step
+                assert.ok(Math.abs(buffer[s] - level) < 0.03 || expected === 192, "click");
+                level = buffer[s];
+            }
+        }
+        play(player, 2);
+        assert.ok(Math.abs(player.position - (expected + 2.49) % 192) < 0.001);
+        assert.equal(voices(player).length, 2);
+        play(player, 1);
+    }
+});
+
+test("seeking during the intro", () =>
+{
+    player.start();
+    play(player, 5);
+    player.seek(50);
+    play(player, 3);
+    assert.equal(voices(player).length, 0);
+    assert.ok(player.getState().intro);
+    play(player, 5);
+    assert.deepEqual(names(player), [`${G.NoOrigin}:${T.Main}`]);
+    player.seek(10); // back, when the first track has already joined
+    play(player, 1);
+    assert.equal(player.getState().intro, false);
+    assert.ok(play(player, 40) > 0);
+
+    player.start();
+    play(player, 5);
+    player.seek(120); // over the whole intro
+    play(player, 1);
+    assert.deepEqual(names(player), [`${G.NoOrigin}:${T.Main}`]);
+    assert.equal(player.getState().intro, false);
+    play(player, 65);
+    assert.notEqual(player.tracksTimer, null);
+});
+
+test("seeking during a period change or before the first sound", () =>
+{
+    player.seek(30);
+    player.setTrack(G.KDA, T.Main, true);
+    play(player, 1);
+    assert.ok(Math.abs(player.position - 31) < 0.02);
+    player.changePeriod();
+    player.seek(100);
+    play(player, 2);
+    assert.ok(player.position < 2);
+    assert.equal(player.mixer.period, P.Late);
+});
+
 test("random options stay valid", () =>
 {
     player.setRandomOptions({ minTracksMinutes: 7 });
