@@ -904,8 +904,8 @@ code {
     background: #f00;
   }
   .stage {
-    --stage-time: 1.2s;
-    --stage-easing: cubic-bezier(0.65, 0, 0.2, 1);
+    --stage-time: 1s;
+    --stage-easing: cubic-bezier(0.22, 1, 0.36, 1);
     position: fixed;
     inset: 0;
     z-index: 0;
@@ -977,7 +977,7 @@ code {
   .stage-art-wide {
     object-position: 50% 20%;
     opacity: calc((var(--width) - 0.9) * 999);
-    transition: opacity var(--stage-time);
+    transition: opacity var(--stage-time) var(--stage-easing);
   }
   .over-stage {
     border-radius: 0.25rem;
