@@ -88,8 +88,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
                 FileCachingProgress.CurrentAction = FileCachingAction.Validating;
-                await Task.Delay(250);
-                if(await FileSystem.FileExistsAsync(server_local_path.Value) is false)
+                if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
                     await CacheFileAsync(server_local_path);
@@ -114,8 +113,7 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
             {
                 FileCachingProgress.Server_Local_Path = server_local_path;
                 FileCachingProgress.CurrentAction = FileCachingAction.Validating;
-                await Task.Delay(250);
-                if(await FileSystem.FileExistsAsync(server_local_path.Value) is false)
+                if(await FileSystem.FileHasDataAsync(server_local_path.Value) is false)
                 {
                     FileCachingProgress.CurrentAction = FileCachingAction.Downloading;
                     await CacheFileAsync(server_local_path);

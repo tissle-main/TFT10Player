@@ -49,12 +49,13 @@ public sealed class BrowserFileSystemService(IStorageManagerService StorageManag
         FileSystemFileHandle file_handle = await GetFileHandleAsync(file_name);
         return await file_handle.GetFileAsync();
     }
-    public async ValueTask<bool> FileExistsAsync(string file_name)
+    /// <summary>An interrupted write leaves an empty file, so existence alone is not enough.</summary>
+    public async ValueTask<bool> FileHasDataAsync(string file_name)
     {
         try
         {
-            await GetFileHandleAsync(file_name);
-            return true;
+            await using JSFile file = await GetFileAsync(file_name);
+            return await file.GetSizeAsync() > 0;
         }
         catch
         {
