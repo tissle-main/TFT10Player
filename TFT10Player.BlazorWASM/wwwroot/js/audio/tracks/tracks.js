@@ -18,9 +18,6 @@ export class Tracks
     static noOriginStartSeconds = (240 / 140) * 33;
     static earlyLoopStartSeconds = (240 / 140) * 112;
 
-    /** @type {TrackGroup[]} */
-    static allGroups = [];
-
     /** @type {TrackFile[]} */
     static all = [];
 
@@ -110,12 +107,7 @@ export class Tracks
             const group = TrackGroup[groupStr];
             const type = TrackType[typeStr];
 
-            const loopStartSeconds =
-                period === TrackPeriod.Early
-                    ? Tracks.earlyLoopStartSeconds
-                    : Tracks.lateLoopStartSeconds;
-
-            const sampleLoopStart = SampleReader.secondsToSamples(loopStartSeconds);
+            const sampleLoopStart = Tracks.loopStart(period);
             const fadeDuration = SampleReader.secondsToFrames(1.0);
 
             const trackFile = await TrackFile.open(fileName, sampleLoopStart, fadeDuration);
@@ -146,9 +138,22 @@ export class Tracks
         );
     }
 
-    static async init() {
-        Tracks.allGroups = Object.values(TrackGroup);
+    /**
+     * Length of the loop, in samples
+     * @param {TrackPeriod} period
+     */
+    static loopStart(period) {
+        return SampleReader.secondsToSamples(
+            period === TrackPeriod.Early ? Tracks.earlyLoopStartSeconds : Tracks.lateLoopStartSeconds
+        );
+    }
 
+    /** Where the intro expects the first track, in samples */
+    static get introHandoff() {
+        return SampleReader.secondsToSamples(Tracks.noOriginStartSeconds);
+    }
+
+    static async init() {
         // load main tracks
         Tracks.all = await Tracks.create();
 

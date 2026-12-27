@@ -1,154 +1,130 @@
 ﻿@page "/Main"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject NavigationManager Navigator
 @inject BrowserFileSystemService FileSystem
 @inject TFTPlayerInteropService TFTPlayer
 
-<script src="js/main.js" type="module" async></script>
+@if(TFTPlayer.Error is not null)
+{
+    <div class="p-1">Player error: @TFTPlayer.Error<br />The player can be open in only one tab at a time. Close the others and reload the page.</div>
+}
+else if(TFTPlayer.State is null)
+{
+    <div class="p-1">Loading...</div>
+}
 <div>
-    <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.StartAsync())>Start</button>
+    <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@StartAsync>Start</button>
     <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.ResumeAsync())>Resume</button>
     <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.PauseAsync())>Pause</button>
-    <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.ChangeTracksAsync())>Change Tracks</button>
+    <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@ChangeTracksAsync>Change Tracks</button>
     <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.ChangePeriodAsync())>Change Period</button>
+    <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@(async () => await TFTPlayer.ClearTracksAsync())>Clear Tracks</button>
     <button class="m-1 cursor-pointer rounded border border-black bg-white px-1 hover:brightness-90 active:brightness-75" @onclick=@ClearAllAsync>Clear Cache</button>
+    <input type="range" min="0" max="1" step="0.01" value=@Volume.ToString(CultureInfo.InvariantCulture) @oninput=@SetVolumeAsync />
 </div>
-<div class="flex flex-row gap-x-1 p-1">
-    <div class="flex flex-col items-center justify-center border">
-        <div>Change Tracks (minutes)</div>
-        <div class="flex flex-row">
-            <div class="flex flex-col items-center border">
-                <div class="flex flex-row items-center justify-center">Min</div>
-                <input class="border-t text-right" type="number" min="1" @bind-value=@MinChangeTracksMinutes />
+@if(TFTPlayer.State is { } state)
+{
+    <div class="p-1">
+        @foreach(PlayerMode mode in Enum.GetValues<PlayerMode>())
+        {
+            <label class="cursor-pointer p-1">
+                <input type="radio" name="mode" checked=@(state.Mode == mode) @onchange=@(async () => await TFTPlayer.SetModeAsync(mode)) />
+                @mode
+            </label>
+        }
+        <span>@state.Period @(state.Intro ? "(intro)" : "")</span>
+    </div>
+    <div class="flex flex-row gap-x-1 p-1">
+        <div class="flex flex-col items-center border">
+            <div>Change Tracks (minutes, min - max)</div>
+            <div>
+                <input class="border-t text-right" type="number" min="1" value=@state.RandomOptions.MinTracksMinutes @onchange=@(e => SetOptionAsync(e, (options, value) => options with { MinTracksMinutes = value, MaxTracksMinutes = Math.Max(value, options.MaxTracksMinutes) })) />
+                <input class="border-t text-right" type="number" min="1" value=@state.RandomOptions.MaxTracksMinutes @onchange=@(e => SetOptionAsync(e, (options, value) => options with { MaxTracksMinutes = value, MinTracksMinutes = Math.Min(value, options.MinTracksMinutes) })) />
             </div>
-            <div class="flex flex-col items-center border">
-                <div class="flex flex-row items-center justify-center">Max</div>
-                <input class="border-t text-right" type="number" min="1" @bind-value=@MaxChangeTracksMinutes />
+        </div>
+        <div class="flex flex-col items-center border">
+            <div>Change Period (minutes, min - max)</div>
+            <div>
+                <input class="border-t text-right" type="number" min="1" value=@state.RandomOptions.MinPeriodMinutes @onchange=@(e => SetOptionAsync(e, (options, value) => options with { MinPeriodMinutes = value, MaxPeriodMinutes = Math.Max(value, options.MaxPeriodMinutes) })) />
+                <input class="border-t text-right" type="number" min="1" value=@state.RandomOptions.MaxPeriodMinutes @onchange=@(e => SetOptionAsync(e, (options, value) => options with { MaxPeriodMinutes = value, MinPeriodMinutes = Math.Min(value, options.MinPeriodMinutes) })) />
             </div>
         </div>
     </div>
-    <div class="flex flex-col items-center justify-center border">
-        <div>Change Period (minutes)</div>
-        <div class="flex flex-row">
-            <div class="flex flex-col items-center border">
-                <div class="flex flex-row items-center justify-center">Min</div>
-                <input class="border-t text-right" type="number" min="1" @bind-value=@MinChangePeriodMinutes />
+    <div class="p-1">
+        @foreach(IGrouping<TrackGroup, TrackId> group in TrackId.All.GroupBy(track => track.Group))
+        {
+            <div @key=@group.Key>
+                @group.Key:
+                @foreach(TrackId track in group)
+                {
+                    <label class="cursor-pointer p-1" @key=@track>
+                        <input type="checkbox" checked=@state.Tracks.Contains(track) @onchange=@(e => ToggleAsync(track, e.Value is true)) />
+                        @track.Type
+                    </label>
+                }
             </div>
-            <div class="flex flex-col items-center border">
-                <div class="flex flex-row items-center justify-center">Max</div>
-                <input class="border-t text-right" type="number" min="1" @bind-value=@MaxChangePeriodMinutes />
-            </div>
-        </div>
+        }
     </div>
-</div>
+}
 
 @code
 {
-    private int minChangeTracksMinutes = 1;
-    private int maxChangeTracksMinutes = 1;   
-    private int minChangePeriodMinutes = 5;
-    private int maxChangePeriodMinutes = 5;
+    private double Volume { get; set; } = 1;
 
-    private int MinChangeTracksMinutes
+    protected override void OnInitialized()
     {
-        get => minChangeTracksMinutes;
-        set
+        TFTPlayer.StateChanged += OnStateChanged;
+    }
+    protected override async Task OnAfterRenderAsync(bool first_render)
+    {
+        if(first_render)
         {
-            _ = TFTPlayer.SetMinChangeTracksMinutesAsync(value);
-            minChangeTracksMinutes = value;
+            await TFTPlayer.OpenAsync();
         }
     }
-    private int MaxChangeTracksMinutes
+    private void OnStateChanged()
     {
-        get
-        {
-            return maxChangeTracksMinutes;
-        }
-        set
-        {
-            _ = TFTPlayer.SetMaxChangeTracksMinutesAsync(value);
-            maxChangeTracksMinutes = value;
-        }
-    }
-    private int MinChangePeriodMinutes
-    {
-        get
-        {
-
-            return minChangePeriodMinutes;
-        }
-        set
-        {
-            _ = TFTPlayer.SetMinChangePeriodMinutesAsync(value);
-            minChangePeriodMinutes = value;
-        }
-    }
-    private int MaxChangePeriodMinutes
-    {
-        get
-        {
-            return maxChangePeriodMinutes;
-        }
-        set
-        {
-            _ = TFTPlayer.SetMaxChangePeriodMinutesAsync(value);
-            maxChangePeriodMinutes = value;
-        }
+        InvokeAsync(StateHasChanged);
     }
 
+    // The browser allows sound only after a click, so everything that starts it also resumes
+    private async Task StartAsync()
+    {
+        await TFTPlayer.ResumeAsync();
+        await TFTPlayer.StartAsync();
+    }
+    private async Task ChangeTracksAsync()
+    {
+        await TFTPlayer.ResumeAsync();
+        await TFTPlayer.ChangeTracksAsync();
+    }
+    private async Task ToggleAsync(TrackId track, bool enabled)
+    {
+        await TFTPlayer.ResumeAsync();
+        await TFTPlayer.SetTrackAsync(track, enabled);
+    }
+    private async Task SetVolumeAsync(ChangeEventArgs e)
+    {
+        Volume = double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+        await TFTPlayer.SetVolumeAsync(Volume);
+    }
+    private async Task SetOptionAsync(ChangeEventArgs e, Func<RandomOptions, int, RandomOptions> change)
+    {
+        if(TFTPlayer.State is { } state && int.TryParse((string?)e.Value, out int value) && value > 0)
+        {
+            await TFTPlayer.SetRandomOptionsAsync(change(state.RandomOptions, value));
+        }
+    }
     private async Task ClearAllAsync()
     {
         await TFTPlayer.CloseAsync();
         await FileSystem.ClearAllAsync();
         Navigator.NavigateTo("/");
     }
-    private void SetMinChangeTracksMinutes(int min)
+
+    public async ValueTask DisposeAsync()
     {
-        InvokeAsync(() =>
-        {
-            minChangeTracksMinutes = min;
-            StateHasChanged();
-        });
-    }
-    private void SetMaxChangeTracksMinutes(int min)
-    {
-        InvokeAsync(() =>
-        {
-            maxChangeTracksMinutes = min;
-            StateHasChanged();
-        });
-    }
-    private void SetMinChangePeriodMinutes(int min)
-    {
-        InvokeAsync(() =>
-        {
-            minChangePeriodMinutes = min;
-            StateHasChanged();
-        });
-    }
-    private void SetMaxChangePeriodMinutes(int min)
-    {
-        InvokeAsync(() =>
-        {
-            maxChangePeriodMinutes = min;
-            StateHasChanged();
-        });
-    }
-    protected override void OnInitialized()
-    {
-        TFTPlayerInteropService.GetMinChangeTracksMinutesResult += SetMinChangeTracksMinutes;
-        TFTPlayerInteropService.GetMaxChangeTracksMinutesResult += SetMaxChangeTracksMinutes;
-        TFTPlayerInteropService.GetMinChangePeriodMinutesResult += SetMinChangePeriodMinutes;
-        TFTPlayerInteropService.GetMaxChangePeriodMinutesResult += SetMaxChangePeriodMinutes;
-    }
-}
-@code
-{
-    public void Dispose()
-    {
-        TFTPlayerInteropService.GetMinChangeTracksMinutesResult -= SetMinChangeTracksMinutes;
-        TFTPlayerInteropService.GetMaxChangeTracksMinutesResult -= SetMaxChangeTracksMinutes;
-        TFTPlayerInteropService.GetMinChangePeriodMinutesResult -= SetMinChangePeriodMinutes;
-        TFTPlayerInteropService.GetMaxChangePeriodMinutesResult -= SetMaxChangePeriodMinutes;
+        TFTPlayer.StateChanged -= OnStateChanged;
+        await TFTPlayer.CloseAsync();
     }
 }

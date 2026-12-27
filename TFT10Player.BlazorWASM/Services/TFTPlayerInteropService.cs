@@ -2,103 +2,119 @@
 
 namespace TFT10Player.BlazorWASM.Services;
 
-public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime)
+/// <summary>
+/// Sends commands to the player and receives its state. The player lives in a web worker,
+/// so a command returns before it is applied: the result comes with <see cref="StateChanged"/>.
+/// </summary>
+public sealed class TFTPlayerInteropService(IJSRuntime thisJSRuntime) : IAsyncDisposable
 {
-    #region Static
-    public static event Action<int>? GetMinChangeTracksMinutesResult;
-    public static event Action<int>? GetMaxChangeTracksMinutesResult;
-    public static event Action<int>? GetMinChangePeriodMinutesResult;
-    public static event Action<int>? GetMaxChangePeriodMinutesResult;
-
-    [JSInvokable]
-    public static void GetMinChangeTracksMinutesCallback(int min)
-    {
-        GetMinChangeTracksMinutesResult?.Invoke(min);
-    }
-
-    [JSInvokable]
-    public static void GetMaxChangeTracksMinutesCallback(int min)
-    {
-        GetMaxChangeTracksMinutesResult?.Invoke(min);
-    }
-
-    [JSInvokable]
-    public static void GetMinChangePeriodMinutesCallback(int min)
-    {
-        GetMinChangePeriodMinutesResult?.Invoke(min);
-    }
-
-    [JSInvokable]
-    public static void GetMaxChangePeriodMinutesCallback(int min)
-    {
-        GetMaxChangePeriodMinutesResult?.Invoke(min);
-    }
-    #endregion
-
     #region Instance
-    public async ValueTask StartAsync(bool startTrack = true)
+    private IJSObjectReference? module;
+    private DotNetObjectReference<TFTPlayerInteropService>? self;
+
+    /// <summary>Null until the player is ready.</summary>
+    public PlayerState? State { get; private set; }
+    public string? Error { get; private set; }
+    public event Action? StateChanged;
+
+    public async ValueTask OpenAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.startPlayer", startTrack);
-    }
-    public async ValueTask ResumeAsync()
-    {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.resume");
-    }
-    public async ValueTask PauseAsync()
-    {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.pause");
+        State = null;
+        Error = null;
+        try
+        {
+            module ??= await thisJSRuntime.InvokeAsync<IJSObjectReference>("import", "./js/main.js");
+            self ??= DotNetObjectReference.Create(this);
+            await module.InvokeVoidAsync("open", self);
+        }
+        catch(JSException exception)
+        {
+            OnError(exception.Message);
+        }
     }
     public async ValueTask CloseAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.close");
+        State = null;
+        await InvokeAsync("close");
     }
-    public async ValueTask ChangeTracksAsync()
+    public ValueTask ResumeAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.changeTracks");
+        return InvokeAsync("resume");
     }
-    public async ValueTask ChangePeriodAsync()
+    public ValueTask PauseAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.changePeriod");
+        return InvokeAsync("pause");
     }
-    public async ValueTask AddTrackAsync(TrackGroup group, TrackType type)
+    /// <param name="volume">0..1</param>
+    public ValueTask SetVolumeAsync(double volume)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.addTrack", group, type);
+        return InvokeAsync("setVolume", volume);
     }
-    public async ValueTask RemoveTrackAsync(TrackGroup group, TrackType type)
+
+    public ValueTask StartAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.removeTrack", group, type);
+        return SendAsync("start");
     }
-    public async ValueTask SetMinChangeTracksMinutesAsync(int min)
+    public ValueTask SetModeAsync(PlayerMode mode)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.setMinChangeTracksMinutes", min);
+        return SendAsync("setMode", mode);
     }
-    public async ValueTask SetMaxChangeTracksMinutesAsync(int min)
+    /// <summary>Also switches to <see cref="PlayerMode.Manual"/>.</summary>
+    public ValueTask SetTrackAsync(TrackId track, bool enabled)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.setMaxChangeTracksMinutes", min);
+        return SendAsync("setTrack", track.Group, track.Type, enabled);
     }
-    public async ValueTask SetMinChangePeriodMinutesAsync(int min)
+    /// <summary>Also switches to <see cref="PlayerMode.Manual"/>.</summary>
+    public ValueTask ClearTracksAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.setMinChangePeriodMinutes", min);
+        return SendAsync("clearTracks");
     }
-    public async ValueTask SetMaxChangePeriodMinutesAsync(int min)
+    public ValueTask ChangeTracksAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.setMaxChangePeriodMinutes", min);
+        return SendAsync("changeTracks");
     }
-    public async ValueTask GetMinChangeTracksMinutesRequestAsync()
+    public ValueTask ChangePeriodAsync()
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.getMinChangeTracksMinutes");
+        return SendAsync("changePeriod");
     }
-    public async ValueTask GetMaxChangeTracksMinutesRequestAsync()
+    public ValueTask SetRandomOptionsAsync(RandomOptions options)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.getMaxChangeTracksMinutes");
+        return SendAsync("setRandomOptions", options);
     }
-    public async ValueTask GetMinChangePeriodMinutesRequestAsync()
+
+    private ValueTask SendAsync(string command, params object?[] args)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.getMinChangePeriodMinutes");
+        return InvokeAsync("send", [command, .. args]);
     }
-    public async ValueTask GetMaxChangePeriodMinutesRequestAsync()
+    private async ValueTask InvokeAsync(string function, params object?[] args)
     {
-        await thisJSRuntime.InvokeVoidAsync("tftplayer.getMaxChangePeriodMinutes");
+        if(module is not null)
+        {
+            await module.InvokeVoidAsync(function, args);
+        }
+    }
+
+    [JSInvokable]
+    public void OnState(PlayerState state)
+    {
+        State = state;
+        StateChanged?.Invoke();
+    }
+    [JSInvokable]
+    public void OnError(string message)
+    {
+        Error = message;
+        StateChanged?.Invoke();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await CloseAsync();
+        if(module is not null)
+        {
+            await module.DisposeAsync();
+        }
+        self?.Dispose();
     }
     #endregion
 }
