@@ -8,7 +8,6 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, File
     #region Static
     internal static readonly FrozenDictionary<string, string> Server_Local_Paths = FrozenDictionary.Create(
         new KeyValuePair<string, string>("assets/tracks/Start.opus", "Start.opus"),
-        new KeyValuePair<string, string>("assets/tracks/End.opus", "End.opus"),
         new KeyValuePair<string, string>("assets/tracks/Early_Country_Drums.opus", "Early_Country_Drums.opus"),
         new KeyValuePair<string, string>("assets/tracks/Early_Country_Main.opus", "Early_Country_Main.opus"),
         new KeyValuePair<string, string>("assets/tracks/Early_Disco_Drums.opus", "Early_Disco_Drums.opus"),

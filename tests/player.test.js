@@ -8,7 +8,7 @@ const loop = { Early: 192, Late: (240 / 90) * 58 };
 async function open(name)
 {
     const tail = 6 + [...name].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 12;
-    const seconds = name === "Start.opus" ? 62.5 : name === "End.opus" ? 5 : loop[name.split("_")[0]] + tail;
+    const seconds = name === "Start.opus" ? 62.5 : loop[name.split("_")[0]] + tail;
     const count = Math.floor(seconds * 48000) * 2;
     return {
         createReader: () => ({

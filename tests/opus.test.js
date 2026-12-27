@@ -47,7 +47,7 @@ test("all tracks open and are long enough to loop", async () =>
 
 test("the result does not depend on the size of the chunks", () =>
 {
-    const file = open("End.opus");
+    const file = open("Start.opus");
     const expected = readAll(file.createReader(), file.count);
     assert.ok(Math.max(...expected.subarray(0, 96000)) > 0.01);
     assert.deepEqual(readAll(file.createReader(), 9602), expected);
@@ -77,7 +77,7 @@ test("jumping to a position gives the same sound as playing up to it", () =>
 
 test("two readers of one file do not affect each other", () =>
 {
-    const file = open("End.opus");
+    const file = open("Start.opus");
     const expected = readAll(file.createReader(), 9600);
     const a = file.createReader();
     const b = file.createReader();

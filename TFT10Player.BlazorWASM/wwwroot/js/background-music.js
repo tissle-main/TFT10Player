@@ -2,7 +2,10 @@
 
 const fadeMilliseconds = 800;
 
-const audio = new Audio(new URL("../assets/audio/load-page.ogg", import.meta.url));
+const audio = new Audio();
+// Safari before 18.4 does not play Ogg. The service worker does not keep the MP3, so there it is not heard offline.
+const type = audio.canPlayType('audio/ogg; codecs="vorbis"') === "" ? "mp3" : "ogg";
+audio.src = new URL(`../assets/audio/load-page.${type}`, import.meta.url);
 audio.loop = true;
 
 let wanted = false;

@@ -92,7 +92,7 @@ jobs:
           sudo apt-get install -y pulseaudio
           pulseaudio --start --exit-idle-time=-1
           pactl load-module module-null-sink
-          for browser in firefox webkit
+          for browser in firefox webkit 'webkit old'
           do
             node tests/browsers.mjs publish/wwwroot '/${{ github.event.repository.name }}/' $browser || failed=1
           done

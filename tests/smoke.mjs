@@ -35,7 +35,7 @@ try
     const stoppedAt = downloads;
     await newcomer.waitForTimeout(2000);
     assert.equal(downloads, stoppedAt, "the download goes on");
-    assert.ok(stoppedAt < 62);
+    assert.ok(stoppedAt < 61);
     assert.equal(new URL(newcomer.url()).pathname, base);
     await newcomer.close();
 
@@ -270,7 +270,7 @@ try
         assert.deepEqual(site.sent, expected, why);
     };
     await toStart();
-    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tracks"))).length), 62);
+    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tracks"))).length), 61);
     await startAndExpect([], "nothing has changed");
     await toStart();
     await damage("cut");

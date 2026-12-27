@@ -23,13 +23,9 @@ export class Tracks
     static all = [];
 
     /** @type {FadeSampleReader} */
-    static endTrack = null;
-
-    /** @type {FadeSampleReader} */
     static startTrack = null;
 
     static startTrackFile = null;
-    static endTrackFile = null;
 
     /* ========= Private Helpers ========= */
 
@@ -162,13 +158,6 @@ export class Tracks
 
         // load main tracks
         Tracks.all = await Tracks.create(open);
-
-        // load end track
-        Tracks.endTrackFile = (await open("End.opus")).createReader();
-        Tracks.endTrack = new FadeSampleReader(
-            new SmoothEndSampleReader(Tracks.endTrackFile),
-            SampleReader.secondsToFrames(1.0)
-        );
 
         // load start track
         Tracks.startTrackFile = (await open("Start.opus")).createReader();
