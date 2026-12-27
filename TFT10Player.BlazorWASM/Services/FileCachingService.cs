@@ -77,6 +77,17 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, Http
         byte[] data = await HTTP.GetByteArrayAsync(server_local_path.Key);
         await FileSystem.CreateFileAsync(server_local_path.Value, data);
     }
+    public async ValueTask<bool> IsCachedAsync()
+    {
+        foreach(string local_path in Server_Local_Paths.Values)
+        {
+            if(await FileSystem.FileHasDataAsync(local_path) is false)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
     public async ValueTask<bool> CacheAllAsync()
     {
         FileCachingProgress.Retry = false;

@@ -24,7 +24,16 @@ const server = http.createServer((request, response) =>
 const browser = await chromium.launch();
 try
 {
-    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1280, height: 860 } });
+    const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 860 } }); // the arts have to move anyway
+    const page = await context.newPage();
+
+    // a direct link without the music leads to the start screen
+    const newcomer = await browser.newPage();
+    await newcomer.goto(`http://localhost:8080${base}Main`);
+    await newcomer.getByText("Click anywhere to start").waitFor({ timeout: 60_000 });
+    assert.equal(new URL(newcomer.url()).pathname, base);
+    await newcomer.close();
+
     const problems = [];
     page.on("pageerror", error => problems.push(error.message));
     page.on("console", message => message.type() === "error" && problems.push(`${message.text()} ${message.location().url}`));
@@ -171,6 +180,12 @@ try
     await play.waitFor({ timeout: 60_000 });
     await play.click();
     await music(false);
+
+    // the second tab still says why it does not work
+    const second = await context.newPage();
+    await second.goto(`http://localhost:8080${base}Main`);
+    await second.getByText("only one tab at a time").waitFor({ timeout: 60_000 });
+    await second.close();
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);

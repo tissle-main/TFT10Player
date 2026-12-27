@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject NavigationManager Navigator
 @inject BrowserFileSystemService FileSystem
+@inject FileCachingService FileCacher
 @inject TFTPlayerInteropService TFTPlayer
 @inject BackgroundMusicService Music
 @inject IJSRuntime JS
@@ -153,7 +154,16 @@
     }
     private void OnStateChanged()
     {
-        InvokeAsync(StateHasChanged);
+        InvokeAsync(async () =>
+        {
+            // Opened by a direct link: the music has not been downloaded, or not all of it
+            if(TFTPlayer.Error is not null && await FileCacher.IsCachedAsync() is false)
+            {
+                Navigator.NavigateTo("./", replace: true);
+                return;
+            }
+            StateHasChanged();
+        });
     }
 
     // The browser allows sound only after a click, so everything that starts it also resumes
