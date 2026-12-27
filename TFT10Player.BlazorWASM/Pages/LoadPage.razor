@@ -1,6 +1,7 @@
 ﻿@page "/Load"
 @layout MainLayout
 @inject NavigationManager Navigator
+@inject IJSRuntime JS
 @inject FileCachingService FileCacher
 @inject BackgroundMusicService Music
 @inject VolumeService Volume
@@ -98,7 +99,20 @@
         }
         else
         {
+            _ = KeepFilesAsync();
             Navigator.NavigateTo("Main");
+        }
+    }
+    /// <summary>Asks the browser not to delete the music when the disk is almost full. It may refuse, and Firefox asks the user, so nothing waits for the answer.</summary>
+    private async Task KeepFilesAsync()
+    {
+        try
+        {
+            await JS.InvokeAsync<bool>("navigator.storage.persist");
+        }
+        catch(JSException exception)
+        {
+            Console.WriteLine(exception);
         }
     }
     private async Task OnRetryAsync()

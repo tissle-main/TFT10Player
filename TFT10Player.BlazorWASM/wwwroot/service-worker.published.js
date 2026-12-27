@@ -10,7 +10,7 @@ self.addEventListener('message', event => event.data === 'activate' && self.skip
 
 const cacheNamePrefix = 'offline-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
+const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.svg$/, /\.ogg$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
 const offlineAssetsExclude = [ /^service-worker\.js$/ ];
 
 // The folder of this file, so that hosting in a subfolder works too
@@ -52,5 +52,25 @@ async function onFetch(event) {
         cachedResponse = await cache.match(request);
     }
 
+    if (cachedResponse && event.request.headers.has('range')) {
+        return partOf(cachedResponse, event.request.headers.get('range'));
+    }
     return cachedResponse || fetch(event.request);
+}
+
+// Audio is requested in parts, and Safari does not accept the whole file instead of a part
+async function partOf(response, range) {
+    const file = await response.blob();
+    const [, start, end] = /^bytes=(\d+)-(\d*)$/.exec(range) ?? [null, '0', ''];
+    const first = Number(start);
+    const last = end === '' ? file.size - 1 : Math.min(Number(end), file.size - 1);
+    return new Response(file.slice(first, last + 1), {
+        status: 206,
+        headers: {
+            'Content-Type': response.headers.get('Content-Type') ?? '',
+            'Content-Length': last - first + 1,
+            'Content-Range': `bytes ${first}-${last}/${file.size}`,
+            'Accept-Ranges': 'bytes'
+        }
+    });
 }

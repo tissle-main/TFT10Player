@@ -1,6 +1,6 @@
 {
-  "name": "TFT10Player.BlazorWASM",
-  "short_name": "TFT10Player.BlazorWASM",
+  "name": "TFT10Player",
+  "short_name": "TFT10Player",
   "id": "./",
   "start_url": "./",
   "display": "standalone",

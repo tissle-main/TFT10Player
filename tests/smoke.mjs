@@ -7,9 +7,15 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const [root, base] = process.argv.slice(2);
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ogg": "audio/ogg" };
+let offline = false;
 const server = http.createServer((request, response) =>
 {
+    if (offline)
+    {
+        request.socket.destroy();
+        return;
+    }
     const url = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     let file = url.startsWith(base) ? path.join(root, url.slice(base.length) || "index.html") : "";
     if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory())
@@ -257,6 +263,33 @@ try
     await page.reload();
     await play.waitFor({ timeout: 60_000 });
     assert.equal(await volume.inputValue(), "0.2");
+
+    // without the server everything works from the browser: the site, the music, the arts and the sound of the start
+    await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === "activated" && navigator.serviceWorker.controller !== null);
+    offline = true;
+    server.closeAllConnections();
+    const known = problems.length;
+    await page.goto(`http://localhost:8080${base}`);
+    await page.getByText("Click anywhere to start").click();
+    await play.waitFor({ timeout: 60_000 });
+    await music(true);
+    await page.getByRole("button", { name: "Random Tracks" }).click();
+    await music(false);
+    await page.locator(".stage-art").first().waitFor();
+    await page.waitForFunction(() => Number(document.querySelector(".seek-bar").value) > 2);
+    for (const image of ["assets/icons/NoOrigin.svg", "assets/icons/KDA.png", "assets/art/NoOrigin.jpg", "assets/art/ahri-wide.jpg", "assets/art/bard.png"])
+    {
+        assert.ok(await page.evaluate(url => new Promise(resolve =>
+        {
+            const picture = new Image();
+            picture.onload = () => resolve(true);
+            picture.onerror = () => resolve(false);
+            picture.src = url;
+        }), image), `${image} is not available offline`);
+    }
+    await page.screenshot({ path: "smoke-offline.png" });
+    console.log("Offline:", JSON.stringify(problems.splice(known)));
+    offline = false;
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);
