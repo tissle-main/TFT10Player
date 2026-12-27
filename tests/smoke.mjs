@@ -88,11 +88,28 @@ try
         const { left, width } = panel.getBoundingClientRect();
         return { left, width, art: art === null ? "none" : art.naturalWidth };
     }));
+    let animated = 0;
     for (let i = 0; i < 6; i++)
     {
+        // counts the frames in which a panel is only partly open
+        await page.evaluate(() =>
+        {
+            window.partial = 0;
+            const end = performance.now() + 1900;
+            const watch = () =>
+            {
+                const widths = [...document.querySelectorAll(".stage-panel")].map(panel => [panel.getBoundingClientRect().width, Number(panel.style.getPropertyValue("--width")) * innerWidth]);
+                window.partial += widths.some(([now, final]) => now > 1 && now < final - 1);
+                if (performance.now() < end) requestAnimationFrame(watch);
+            };
+            watch();
+        });
         await page.getByRole("button", { name: "Random Tracks" }).click();
         await page.waitForTimeout(i === 4 ? 200 : 2000); // once in the middle of the animation
         if (i === 4) continue;
+        const frames = await page.evaluate(() => window.partial);
+        console.log(`left: ${frames} frames of the animation`);
+        animated += frames > 5;
         const now = (await columns()).sort((a, b) => a.left - b.left);
         assert.ok(now.length >= 1 && now.length <= 3, JSON.stringify([now, problems]));
         now.forEach((column, n) =>
@@ -112,9 +129,11 @@ try
     }), 1920);
 
     const opacity = expected => page.waitForFunction(expected => ["aside", ".grid:has(> .group-card)"].every(part => getComputedStyle(document.querySelector(part)).opacity === expected), expected);
+    assert.ok(animated >= 3, `only ${animated} changes were animated`);
+
     // the cards are over the arts and show what plays
     assert.equal(await page.locator(".group-card").count(), 16);
-    assert.equal(await page.locator(".group-card input:checked").count(), (await columns()).length);
+    assert.equal(await page.locator(".group-card:has(input:checked)").count(), (await columns()).length);
     await page.mouse.move(700, 310);
     await opacity("1");
     await page.screenshot({ path: "smoke-random-cards.png" });

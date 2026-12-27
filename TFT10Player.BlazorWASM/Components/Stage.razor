@@ -1,7 +1,7 @@
 ﻿@implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* Full-screen arts of what is playing: drums | main | secondary *@
+@* Full-screen arts of the groups that are playing, from one to three: drums | main | secondary *@
 <div class="stage" aria-hidden="true">
     @foreach(Panel panel in panels)
     {
@@ -46,8 +46,8 @@
 
     protected override async Task OnAfterRenderAsync(bool first_render)
     {
-        TrackId[] tracks = [.. Slots.OfType<TrackId>()];
-        if(tracks.SequenceEqual(shown))
+        TrackId[] tracks = [.. Slots.OfType<TrackId>().DistinctBy(track => track.Group)];
+        if(tracks.Select(track => track.Group).SequenceEqual(shown.Select(track => track.Group)))
         {
             return;
         }
@@ -71,7 +71,7 @@
     }
 
     /// <summary>
-    /// Panels of tracks that go on playing stay and, if the number of columns has changed, move to the new place.
+    /// Panels of groups that go on playing stay and, if the number of columns has changed, move to the new place.
     /// New panels grow over the old ones: the outer ones from the edges of the screen, the middle or the only one from its center.
     /// </summary>
     private void Arrange(TrackId[] tracks)
@@ -79,7 +79,7 @@
         List<Panel> old = panels.FindAll(panel => panel.CoveredBy is null);
         for(int i = 0; i < tracks.Length; i++)
         {
-            Panel? panel = old.Find(panel => panel.Track == tracks[i]);
+            Panel? panel = old.Find(panel => panel.Track.Group == tracks[i].Group);
             bool is_new = panel is null;
             if(panel is null)
             {
