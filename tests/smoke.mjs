@@ -9,6 +9,8 @@ import { chromium } from "playwright";
 const [root, base] = process.argv.slice(2);
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ogg": "audio/ogg" };
 let offline = false;
+let broken = ""; // a track that is sent with an error
+const sent = []; // names of the tracks
 const server = http.createServer((request, response) =>
 {
     if (offline)
@@ -24,6 +26,17 @@ const server = http.createServer((request, response) =>
         file = path.join(root, "404.html");
     }
     response.setHeader("Content-Type", types[path.extname(file)] ?? "application/octet-stream");
+    if (file.endsWith(".opus"))
+    {
+        sent.push(path.basename(file));
+        if (sent.at(-1) === broken)
+        {
+            const bytes = fs.readFileSync(file);
+            bytes[bytes.length >> 1] ^= 1;
+            response.end(bytes);
+            return;
+        }
+    }
     fs.createReadStream(file).pipe(response);
 }).listen(8080);
 
@@ -263,6 +276,67 @@ try
     await page.reload();
     await play.waitFor({ timeout: 60_000 });
     assert.equal(await volume.inputValue(), "0.2");
+
+    // only the damaged, cut and updated tracks are downloaded again
+    const track = "Early_KDA_Main.opus";
+    const toStart = async () =>
+    {
+        await page.goto(`http://localhost:8080${base}`);
+        await page.getByText("Click anywhere to start").waitFor();
+        sent.length = 0;
+    };
+    const damage = how => page.evaluate(async ([track, how]) =>
+    {
+        const directory = await (await navigator.storage.getDirectory()).getDirectoryHandle("Tracks");
+        const handle = await directory.getFileHandle(track);
+        const bytes = new Uint8Array(await (await handle.getFile()).arrayBuffer());
+        if (how === "bit") bytes[bytes.length >> 1] ^= 1;
+        if (how === "start") bytes.fill(0, 0, 100);
+        const writable = await handle.createWritable();
+        await writable.write(how === "cut" ? bytes.subarray(0, bytes.length >> 1) : bytes);
+        await writable.close();
+    }, [track, how]);
+    const startAndExpect = async (expected, why) =>
+    {
+        await page.getByText("Click anywhere to start").click();
+        await play.waitFor({ timeout: 60_000 });
+        assert.deepEqual(sent, expected, why);
+    };
+    await toStart();
+    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tracks"))).length), 62);
+    await startAndExpect([], "nothing has changed");
+    await toStart();
+    await damage("cut");
+    await startAndExpect([track], "the file is cut");
+    await toStart();
+    await page.evaluate(track =>
+    {
+        const saved = JSON.parse(localStorage.getItem("tracks"));
+        saved[track].hash = "sha256-old";
+        localStorage.setItem("tracks", JSON.stringify(saved));
+    }, track);
+    await startAndExpect([track], "there is a new version");
+    await toStart();
+    await damage("bit");
+    await page.evaluate(() => localStorage.removeItem("tracks"));
+    await startAndExpect([track], "files of the version without hashes are read once");
+    await toStart();
+    await damage("start");
+    await page.goto(`http://localhost:8080${base}Main`);
+    await page.waitForURL("**/Load?repair=true");
+    await play.waitFor({ timeout: 60_000 });
+    assert.deepEqual(sent, [track], "the player could not open the file");
+
+    // a track that comes with an error is not saved
+    await toStart();
+    await damage("cut");
+    broken = track;
+    await page.getByText("Click anywhere to start").click();
+    await page.getByText("could not be downloaded without errors").waitFor({ timeout: 60_000 });
+    broken = "";
+    await page.getByRole("button", { name: "Retry" }).click();
+    await play.waitFor({ timeout: 60_000 });
+    assert.deepEqual(sent, [track, track, track]);
 
     // without the server everything works from the browser: the site, the music, the arts and the sound of the start
     await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === "activated" && navigator.serviceWorker.controller !== null);

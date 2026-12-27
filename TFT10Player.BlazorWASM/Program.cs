@@ -16,6 +16,7 @@ builder.Services.AddScoped(HttpClient(IServiceProvider sp) =>
 });
 builder.Services.AddStorageManagerService();
 builder.Services.AddScoped<BrowserFileSystemService>();
+builder.Services.AddScoped<FileIntegrityService>();
 builder.Services.AddScoped<FileCachingService>();
 builder.Services.AddScoped<FileCachingProgressService>();
 builder.Services.AddScoped<TFTPlayerInteropService>();

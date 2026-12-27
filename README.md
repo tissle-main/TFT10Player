@@ -19,6 +19,9 @@ Once: Settings > Pages > Build and deployment > Source: GitHub Actions.
 `wwwroot/assets/tracks` holds Opus, 192 kbit/s, made with `ffmpeg -i track.wav -c:a libopus -b:a 192k track.opus`.
 The original 16-bit WAV files are in the git history, in `TFT10Player.TrackConverter/Wav` of commit `e847f79`.
 
+A file is saved only if its SHA-256 is the one in `service-worker-assets.js`, which the build creates. On the start `FileCachingService` compares
+the saved hashes and sizes, and downloads what is missing, cut or has a new version. If the player cannot open the files, all of them are read and checked.
+
 # ARCHITECTURE
 - `wwwroot/js/audio/mixer.js` plays the set of tracks it is told to and keeps the clock
 - `wwwroot/js/audio/opus-file.js` and `sample-readers/opus-sample-reader.js` decode the tracks piece by piece

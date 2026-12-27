@@ -50,17 +50,17 @@ public sealed class BrowserFileSystemService(IStorageManagerService StorageManag
         FileSystemFileHandle file_handle = await GetFileHandleAsync(file_name);
         return await file_handle.GetFileAsync();
     }
-    /// <summary>An interrupted write leaves an empty file, so existence alone is not enough.</summary>
-    public async ValueTask<bool> FileHasDataAsync(string file_name)
+    /// <summary>Zero when there is no file. An interrupted write leaves an empty one.</summary>
+    public async ValueTask<long> GetSizeAsync(string file_name)
     {
         try
         {
             await using JSFile file = await GetFileAsync(file_name);
-            return await file.GetSizeAsync() > 0;
+            return (long)await file.GetSizeAsync();
         }
         catch
         {
-            return false;
+            return 0;
         }
     }
     /// <summary>Earlier versions kept 4.3 GB of raw PCM here.</summary>

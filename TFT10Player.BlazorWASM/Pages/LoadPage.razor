@@ -51,7 +51,7 @@
     </div>
     <ModalDialog IsVisible=@ShowRetryModal OnPrimaryClick=@OnRetryAsync OnSecondaryClick=@OnCancel>
         <ChildContent>
-            <div class="text-center">Files validation failed. Would you like to retry?</div>
+            <div class="text-center">Some of the music could not be downloaded without errors. Would you like to retry?</div>
         </ChildContent>
         <PrimaryButton>Retry</PrimaryButton>
         <SecondaryButton>Cancel</SecondaryButton>
@@ -60,6 +60,9 @@
 
 @code
 {
+    /// <summary>The player could not open the files, so all of them have to be read and checked.</summary>
+    [SupplyParameterFromQuery] private bool Repair { get; set; }
+
     private bool ShowRetryModal { get; set; }
     private string? CustomProgressText { get; set; } = "";
     private string ProgressPercentString
@@ -81,7 +84,7 @@
         bool cached;
         try
         {
-            cached = await FileCacher.CacheAllAsync(cancellation.Token);
+            cached = await FileCacher.CacheAllAsync(Repair, cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
         }
         catch(OperationCanceledException)
