@@ -106,12 +106,20 @@ try
 
     // the controls hide while nobody touches the mouse, and come back
     const opacity = expected => page.waitForFunction(expected => getComputedStyle(document.querySelector("aside")).opacity === expected, expected);
+    await page.mouse.move(100, 300); // even with the mouse left on them
+    await page.waitForTimeout(3000);
+    await opacity("0");
     await page.mouse.move(700, 300);
     await page.waitForTimeout(3000);
     await opacity("0");
     await page.screenshot({ path: "smoke-random.png" });
     await page.mouse.move(720, 320);
     await opacity("1");
+
+    // on a wide screen they stay at the edges
+    await page.setViewportSize({ width: 1920, height: 950 });
+    const edges = await page.evaluate(() => [document.querySelector("aside").getBoundingClientRect().left, innerWidth - document.querySelector(".seek-bar").closest(".over-stage").getBoundingClientRect().right]);
+    assert.ok(edges.every(edge => edge < 20), `left edges: ${edges}`);
 
     // the random mode is the tallest one
     for (const [width, height] of [[1920, 950], [1366, 650], [1280, 600], [1024, 690], [768, 950]])

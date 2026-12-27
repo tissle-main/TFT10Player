@@ -1024,7 +1024,7 @@ code {
   .idle:has(.auto-hide) {
     cursor: none;
   }
-  .idle .auto-hide:not(:hover, :has(:focus-visible)) {
+  .idle .auto-hide:not(:has(:focus-visible, :active)) {
     opacity: 0;
     visibility: hidden;
   }
