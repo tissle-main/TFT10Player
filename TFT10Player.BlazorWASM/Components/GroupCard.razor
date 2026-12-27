@@ -1,14 +1,14 @@
-﻿<section class="group-card tier-@Tier.ToString().ToLowerInvariant() flex flex-col gap-2 px-3 py-2 tall:py-3">
-    <div class="flex items-center gap-2">
+﻿<section class="group-card tier-@Tier.ToString().ToLowerInvariant() flex flex-col gap-1 px-3 py-2 roomy:gap-2 roomy:p-3">
+    <div class="flex items-center gap-2 roomy:gap-3">
         <div class="group-icon" title=@(Tier is GroupTier.None ? null : Tier.ToString())>
             <div class="group-icon-symbol" style="mask-image: url('@IconPath')"></div>
         </div>
-        <h2 class="text-lg leading-tight">@Name</h2>
+        <h2 class="text-lg leading-tight roomy:text-xl roomy:leading-tight">@Name</h2>
     </div>
-    <div class="flex flex-wrap gap-x-2 text-sm tall:flex-col tall:text-base">
+    <div class="flex flex-col">
         @foreach(TrackId track in Tracks)
         {
-            <label class="flex cursor-pointer items-center gap-1 py-0.5 hover:text-white tall:gap-2" @key=@track>
+            <label class="flex cursor-pointer items-center gap-2 hover:text-white roomy:py-0.5" @key=@track>
                 <input class="size-4 cursor-pointer accent-violet-500" type="checkbox" checked=@Selected.Contains(track) @onchange=@(e => OnToggle.InvokeAsync((track, e.Value is true))) />
                 @track.Type
             </label>

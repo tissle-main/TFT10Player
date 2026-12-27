@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Enough height for the lists of tracks to go down, otherwise they go in a row, so that the player fits without scrolling */
-@custom-variant tall (@media (height >= 54rem));
+/* Enough space for the player in full size, otherwise it is more compact, so that it fits without scrolling */
+@custom-variant roomy (@media (width >= 64rem) and (height >= 42rem));
 
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
@@ -107,7 +107,7 @@ code {
     }
 
         .segmented button {
-            @apply cursor-pointer px-3 py-1.5 hover:bg-neutral-700;
+            @apply flex-1 cursor-pointer px-3 py-1.5 hover:bg-neutral-700;
         }
 
             .segmented button[aria-pressed=true] {
@@ -115,7 +115,7 @@ code {
             }
 
     .number {
-        @apply w-16 rounded border border-white/25 bg-neutral-900/80 px-2 py-1 text-right;
+        @apply w-14 rounded border border-white/25 bg-neutral-900/80 px-2 py-1 text-right;
     }
 
     /* A tier redefines the colors. The image is the background from the game, the gradient is seen until it is downloaded. */
@@ -166,6 +166,11 @@ code {
     .group-icon {
         width: 2.25rem;
         aspect-ratio: 89 / 103;
+
+        @variant roomy {
+            width: 2.75rem;
+        }
+
         flex-shrink: 0;
         display: grid;
         place-items: center;
