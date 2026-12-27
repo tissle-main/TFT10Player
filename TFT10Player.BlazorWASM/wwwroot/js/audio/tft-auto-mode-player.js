@@ -367,21 +367,15 @@ export class TFTAutoModePlayer extends SampleReader
 
             if (mainTrackRef.value)
             {
-                mainTrackRef.value.reader.fadeIn();
-                mainTrackRef.value.reader.position = this.tftPlayer.eventReader.position;
-                this.tftPlayer.mixReader.readers.add(mainTrackRef.value.reader);
+                this.tftPlayer.addReader(mainTrackRef.value.reader);
             }
             if (drumsTrackRef.value)
             {
-                drumsTrackRef.value.reader.fadeIn();
-                drumsTrackRef.value.reader.position = this.tftPlayer.eventReader.position;
-                this.tftPlayer.mixReader.readers.add(drumsTrackRef.value.reader);
+                this.tftPlayer.addReader(drumsTrackRef.value.reader);
             }
             if (secondaryTrackRef.value)
             {
-                secondaryTrackRef.value.reader.fadeIn();
-                secondaryTrackRef.value.reader.position = this.tftPlayer.eventReader.position;
-                this.tftPlayer.mixReader.readers.add(secondaryTrackRef.value.reader);
+                this.tftPlayer.addReader(secondaryTrackRef.value.reader);
             }
 
             this.mainTrack = mainTrackRef.value;

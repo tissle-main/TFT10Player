@@ -4,7 +4,7 @@
     const workerPath = options.workerPath || './js/tft-player-worker.js';
     const channelCount = options.channelCount || 2;
     const bufferSeconds = (typeof options.bufferSeconds === 'number') ? options.bufferSeconds : 2.0;
-    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 48000 }); // tracks are 48 kHz and are not resampled
 
     // Ensure audio worklet module is loaded
     await audioContext.audioWorklet.addModule(processorPath);
@@ -20,8 +20,10 @@
         }
     });
 
-    // Connect node to destination so sound is audible
-    node.connect(audioContext.destination);
+    // Stems are summed as is and go above 1.0: leave headroom and limit the remaining peaks
+    const masterGain = new GainNode(audioContext, { gain: 0.7 });
+    const limiter = new DynamicsCompressorNode(audioContext, { threshold: -2, knee: 0, ratio: 20, attack: 0.001, release: 0.1 });
+    node.connect(masterGain).connect(limiter).connect(audioContext.destination);
 
     // Create worker and transfer the node.port to it so worker <-> processor communication is direct
     const worker = new Worker(workerPath, { type: 'module' });

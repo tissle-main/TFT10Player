@@ -49,6 +49,10 @@ export class LoopFileSampleReader extends SampleReader {
     }
 
     set position(value) {
+        // Files have tails of different length: past the end of this one, use the same point of the next loop
+        if (value >= this.count) {
+            value -= this.loopStart;
+        }
         this.smoothEndReader1.position = value;
     }
 

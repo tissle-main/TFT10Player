@@ -24,7 +24,7 @@ export class FadeSampleReader extends SampleReader {
 
     /**
      * @param {SampleReader} reader
-     * @param {number} fadeDuration  // in samples
+     * @param {number} fadeDuration  // in frames
      * @param {boolean} silence
      */
     constructor(reader, fadeDuration, silence = true) {
@@ -51,12 +51,13 @@ export class FadeSampleReader extends SampleReader {
         this.fadingState = FadeState.None;
     }
 
-    fadeIn(position = 0) {
+    // By default both fades continue from the current level, so interrupting one does not click
+    fadeIn(position = this.fadePosition) {
         this.fadePosition = position;
         this.fadingState = FadeState.FadingIn;
     }
 
-    fadeOut(position = this.fadeDuration) {
+    fadeOut(position = this.fadePosition) {
         this.fadePosition = position;
         this.fadingState = FadeState.FadingOut;
     }

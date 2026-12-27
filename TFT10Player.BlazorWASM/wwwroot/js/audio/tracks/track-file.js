@@ -30,9 +30,9 @@ export class TrackFile {
     /**
      * @param {string} filePath
      * @param {number} sampleLoopStart
-     * @param {number} sampleFadeDuration
+     * @param {number} fadeDuration // in frames
      */
-    static async open(filePath, sampleLoopStart, sampleFadeDuration) {
+    static async open(filePath, sampleLoopStart, fadeDuration) {
         const loopReader = await LoopFileSampleReader.open(
             filePath,
             sampleLoopStart
@@ -40,7 +40,7 @@ export class TrackFile {
 
         const reader = new FadeSampleReader(
             loopReader,
-            sampleFadeDuration
+            fadeDuration
         );
 
         return new TrackFile(loopReader, reader);

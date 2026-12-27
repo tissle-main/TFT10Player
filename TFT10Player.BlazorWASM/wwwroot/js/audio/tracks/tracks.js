@@ -116,9 +116,9 @@ export class Tracks
                     : Tracks.lateLoopStartSeconds;
 
             const sampleLoopStart = SampleReader.secondsToSamples(loopStartSeconds);
-            const sampleFadeDuration = SampleReader.secondsToSamples(1.0);
+            const fadeDuration = SampleReader.secondsToFrames(1.0);
 
-            const trackFile = await TrackFile.open(fileName, sampleLoopStart, sampleFadeDuration);
+            const trackFile = await TrackFile.open(fileName, sampleLoopStart, fadeDuration);
             trackFile.trackPeriod = period;
             trackFile.trackGroup = group;
             trackFile.trackType = type;
@@ -156,14 +156,14 @@ export class Tracks
         Tracks.endTrackFile = await FileSampleReader.open("End.pcm");
         Tracks.endTrack = new FadeSampleReader(
             new SmoothEndSampleReader(Tracks.endTrackFile),
-            SampleReader.secondsToSamples(1.0)
+            SampleReader.secondsToFrames(1.0)
         );
 
         // load start track
         Tracks.startTrackFile = await FileSampleReader.open("Start.pcm");
         Tracks.startTrack = new FadeSampleReader(
             new SmoothEndSampleReader(Tracks.startTrackFile),
-            SampleReader.secondsToSamples(1.0)
+            SampleReader.secondsToFrames(1.0)
         );
     }
 }

@@ -32,9 +32,20 @@ export class TFTPlayer extends SampleReader {
      */
     addTrack(group, type) {
         const track = Tracks.findTrack(this.currentPeriod, group, type);
-        track.reader.fadeIn();
-        track.reader.position = this.mixReader.position;
-        this.mixReader.readers.add(track.reader);
+        this.addReader(track.reader);
+    }
+
+    /**
+     * Fade a reader in, in sync with the mix. A reader that is already in the mix keeps its position and level.
+     * @param {import("./sample-readers/fade-sample-reader.js").FadeSampleReader} reader
+     */
+    addReader(reader) {
+        if (!this.mixReader.readers.has(reader)) {
+            reader.silence();
+            reader.position = this.mixReader.position;
+            this.mixReader.readers.add(reader);
+        }
+        reader.fadeIn();
     }
 
     /**
