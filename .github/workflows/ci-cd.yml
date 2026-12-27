@@ -27,8 +27,41 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Download the icons and the arts unless they are in the repository
-        run: test -f TFT10Player.BlazorWASM/wwwroot/assets/art/sona-wide.jpg || dotnet run scripts/DownloadAssets.cs
+      - id: assets
+        uses: actions/cache/restore@v5
+        with:
+          path: &assets |
+            TFT10Player.BlazorWASM/wwwroot/assets/art
+            TFT10Player.BlazorWASM/wwwroot/assets/icons/*.png
+            TFT10Player.BlazorWASM/wwwroot/assets/icons/tiers
+          key: assets-${{ hashFiles('scripts/DownloadAssets.cs') }}
+      - id: download
+        name: Download the icons and the arts
+        if: steps.assets.outputs.cache-hit != 'true'
+        run: dotnet run scripts/DownloadAssets.cs
+        continue-on-error: true
+      - name: Take the icons and the arts from the current site, because their sources do not work
+        if: steps.download.outcome == 'failure'
+        run: |
+          echo '::warning::The icons and the arts are from the current site: they could not be downloaded from the sources in DownloadAssets.cs'
+          site='https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}'
+          curl -fsS --retry 3 "$site/service-worker-assets.js" | grep -oE 'assets/(art|icons)/[^"]+' > assets.txt
+          grep -q sona-wide.jpg assets.txt
+          while read -r file
+          do
+            curl -fsS --retry 3 --create-dirs -o "TFT10Player.BlazorWASM/wwwroot/$file" "$site/$file"
+          done < assets.txt
+      - if: steps.download.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: *assets
+          key: ${{ steps.assets.outputs.cache-primary-key }}
+
+      - name: Build the styles
+        run: |
+          npm install --no-save tailwindcss@4.3.1 @tailwindcss/cli@4.3.1
+          npx tailwindcss -i TFT10Player.BlazorWASM/wwwroot/css/tailwind.css -o TFT10Player.BlazorWASM/wwwroot/css/app.css
+          git diff --quiet -- TFT10Player.BlazorWASM/wwwroot/css/app.css || echo '::warning::app.css in the repository is older than tailwind.css. The site gets the new one.'
 
       # Has to be done before publishing: the service worker checks the hash of index.html
       - name: Set the base path of GitHub Pages
@@ -51,6 +84,20 @@ jobs:
           npm install --no-save playwright@1.63.0
           npx playwright install --with-deps chromium-headless-shell
           node tests/smoke.mjs publish/wwwroot '/${{ github.event.repository.name }}/'
+
+      - name: Try the site in Firefox and WebKit
+        timeout-minutes: 12
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps firefox webkit
+          sudo apt-get install -y pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink
+          for browser in firefox webkit
+          do
+            node tests/browsers.mjs publish/wwwroot '/${{ github.event.repository.name }}/' $browser || failed=1
+          done
+          exit ${failed:-0}
 
       - if: always()
         uses: actions/upload-artifact@v7

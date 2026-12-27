@@ -9,7 +9,7 @@
 # DEVELOPMENT
 1. Installed TailwindCSS VS2022 extension
 2. Tests of the audio core: `node --test tests/*.test.js` (Node.js 22+)
-3. Test of the published site: `node tests/smoke.mjs <wwwroot> /TFT10Player/` (needs `npm install --no-save playwright`)
+3. Tests of the published site: `node tests/smoke.mjs <wwwroot> /TFT10Player/` in Chromium, `node tests/browsers.mjs <wwwroot> /TFT10Player/ <firefox or webkit>` in the others (need `npm install --no-save playwright`)
 
 # DEPLOYMENT
 `.github/workflows/ci-cd.yml` tests and builds every push, and publishes `master` to GitHub Pages.

@@ -1,44 +1,11 @@
 // Walks through the published site in Chromium the way a user does, hosted in a subfolder like on GitHub Pages.
 // node tests/smoke.mjs <published wwwroot> <base path, for example /TFT10Player/>
-import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
+import { serve } from "./site.mjs";
 
 const [root, base] = process.argv.slice(2);
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ogg": "audio/ogg" };
-let offline = false;
-let broken = ""; // a track that is sent with an error
-const sent = []; // names of the tracks
-const server = http.createServer((request, response) =>
-{
-    if (offline)
-    {
-        request.socket.destroy();
-        return;
-    }
-    const url = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-    let file = url.startsWith(base) ? path.join(root, url.slice(base.length) || "index.html") : "";
-    if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory())
-    {
-        response.statusCode = 404;
-        file = path.join(root, "404.html");
-    }
-    response.setHeader("Content-Type", types[path.extname(file)] ?? "application/octet-stream");
-    if (file.endsWith(".opus"))
-    {
-        sent.push(path.basename(file));
-        if (sent.at(-1) === broken)
-        {
-            const bytes = fs.readFileSync(file);
-            bytes[bytes.length >> 1] ^= 1;
-            response.end(bytes);
-            return;
-        }
-    }
-    fs.createReadStream(file).pipe(response);
-}).listen(8080);
+const site = serve(root, base);
 
 const browser = await chromium.launch();
 try
@@ -283,7 +250,7 @@ try
     {
         await page.goto(`http://localhost:8080${base}`);
         await page.getByText("Click anywhere to start").waitFor();
-        sent.length = 0;
+        site.sent.length = 0;
     };
     const damage = how => page.evaluate(async ([track, how]) =>
     {
@@ -300,7 +267,7 @@ try
     {
         await page.getByText("Click anywhere to start").click();
         await play.waitFor({ timeout: 60_000 });
-        assert.deepEqual(sent, expected, why);
+        assert.deepEqual(site.sent, expected, why);
     };
     await toStart();
     assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("tracks"))).length), 62);
@@ -325,23 +292,30 @@ try
     await page.goto(`http://localhost:8080${base}Main`);
     await page.waitForURL("**/Load?repair=true");
     await play.waitFor({ timeout: 60_000 });
-    assert.deepEqual(sent, [track], "the player could not open the file");
+    assert.deepEqual(site.sent, [track], "the player could not open the file");
 
     // a track that comes with an error is not saved
     await toStart();
     await damage("cut");
-    broken = track;
+    site.broken = track;
     await page.getByText("Click anywhere to start").click();
     await page.getByText("could not be downloaded without errors").waitFor({ timeout: 60_000 });
-    broken = "";
+    site.broken = "";
     await page.getByRole("button", { name: "Retry" }).click();
     await play.waitFor({ timeout: 60_000 });
-    assert.deepEqual(sent, [track, track, track]);
+    assert.deepEqual(site.sent, [track, track, track]);
+
+    // a command that fails is not silent: the player starts again, and if it does not help, says so
+    await page.evaluate(async () => (await import("./js/main.js")).send("seek", 1n));
+    await page.waitForURL("**/Load?repair=true");
+    await play.waitFor({ timeout: 60_000 });
+    await page.evaluate(async () => (await import("./js/main.js")).send("seek", 1n));
+    await page.getByRole("alert").getByText("Reload the page.").waitFor({ timeout: 10_000 });
+    problems.length = 0;
 
     // without the server everything works from the browser: the site, the music, the arts and the sound of the start
     await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active?.state === "activated" && navigator.serviceWorker.controller !== null);
-    offline = true;
-    server.closeAllConnections();
+    site.goOffline();
     const known = problems.length;
     await page.goto(`http://localhost:8080${base}`);
     await page.getByText("Click anywhere to start").click();
@@ -351,7 +325,7 @@ try
     await music(false);
     await page.locator(".stage-art").first().waitFor();
     await page.waitForFunction(() => Number(document.querySelector(".seek-bar").value) > 2);
-    for (const image of ["assets/icons/NoOrigin.svg", "assets/icons/KDA.png", "assets/art/NoOrigin.jpg", "assets/art/ahri-wide.jpg", "assets/art/bard.png"])
+    for (const image of ["icon.svg", "assets/icons/NoOrigin.svg", "assets/icons/KDA.png", "assets/art/NoOrigin.jpg", "assets/art/ahri-wide.jpg", "assets/art/bard.png"])
     {
         assert.ok(await page.evaluate(url => new Promise(resolve =>
         {
@@ -363,7 +337,7 @@ try
     }
     await page.screenshot({ path: "smoke-offline.png" });
     console.log("Offline:", JSON.stringify(problems.splice(known)));
-    offline = false;
+    site.offline = false;
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);
@@ -372,5 +346,5 @@ try
 finally
 {
     await browser.close();
-    server.close();
+    site.close();
 }

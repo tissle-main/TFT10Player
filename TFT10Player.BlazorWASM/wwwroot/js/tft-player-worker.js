@@ -44,8 +44,15 @@ self.onmessage = async ({ data }) =>
     }
     else if (data.type === "command" && commands.has(data.name))
     {
-        player[data.name](...data.args);
-        sendPosition();
+        try
+        {
+            player[data.name](...data.args);
+            sendPosition();
+        }
+        catch (error)
+        {
+            self.reportError(error); // an error in an async function does not reach worker.onerror in main.js by itself
+        }
     }
 };
 
