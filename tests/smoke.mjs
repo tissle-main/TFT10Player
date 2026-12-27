@@ -124,6 +124,8 @@ try
     // a direct link: 404.html hands over to the router, and the tracks are already in the browser
     await page.goto(`http://localhost:8080${base}Main`);
     await play.waitFor({ timeout: 60_000 });
+    await play.click();
+    await music(false);
 
     const important = problems.filter(problem => !(problem.includes("404") && problem.includes(`${base}Main`)));
     assert.deepEqual(important, []);

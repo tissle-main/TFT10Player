@@ -46,9 +46,19 @@ async function play()
     catch
     {
         // The browser allows sound only after a click: after a reload of the page there has been none yet
-        const retry = () => wanted && play();
-        window.addEventListener("pointerup", retry, { once: true });
-        window.addEventListener("keyup", retry, { once: true });
+        const abort = new AbortController();
+        const retry = () =>
+        {
+            abort.abort();
+            if (wanted)
+            {
+                level = 0; // that click may be the one that starts the player, so begin quietly
+                play();
+                startFade();
+            }
+        };
+        window.addEventListener("pointerup", retry, { signal: abort.signal });
+        window.addEventListener("keyup", retry, { signal: abort.signal });
     }
 }
 
