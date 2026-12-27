@@ -306,10 +306,10 @@ try
     assert.deepEqual(site.sent, [track, track, track]);
 
     // a command that fails is not silent: the player starts again, and if it does not help, says so
-    await page.evaluate(async () => (await import("./js/main.js")).send("seek", 1n));
+    await page.evaluate(async () => (await import("./js/main.js")).send("setRandomOptions", { minTracksMinutes: 1n }));
     await page.waitForURL("**/Load?repair=true");
     await play.waitFor({ timeout: 60_000 });
-    await page.evaluate(async () => (await import("./js/main.js")).send("seek", 1n));
+    await page.evaluate(async () => (await import("./js/main.js")).send("setRandomOptions", { minTracksMinutes: 1n }));
     await page.getByRole("alert").getByText("Reload the page.").waitFor({ timeout: 10_000 });
     problems.length = 0;
 
