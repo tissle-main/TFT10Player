@@ -19,4 +19,5 @@ builder.Services.AddScoped<BrowserFileSystemService>();
 builder.Services.AddScoped<FileCachingService>();
 builder.Services.AddScoped<FileCachingProgressService>();
 builder.Services.AddScoped<TFTPlayerInteropService>();
+builder.Services.AddScoped<BackgroundMusicService>();
 await builder.Build().RunAsync();

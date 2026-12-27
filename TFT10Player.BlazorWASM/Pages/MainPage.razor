@@ -3,6 +3,7 @@
 @inject NavigationManager Navigator
 @inject BrowserFileSystemService FileSystem
 @inject TFTPlayerInteropService TFTPlayer
+@inject BackgroundMusicService Music
 @inject IJSRuntime JS
 
 <div class="fixed inset-0 -z-10 bg-black">
@@ -139,6 +140,9 @@
     private bool IsRandom => State?.Mode is PlayerMode.Random;
     private string OverStage => IsRandom ? State!.Started && Paused is false ? "over-stage auto-hide" : "over-stage" : "";
 
+    /// <summary>Not started, paused or without any tracks.</summary>
+    private bool IsSilent => State is not { Started: true } || Paused || (State.Tracks.Length is 0 && State.Intro is false);
+
     private ElementReference main;
     private IJSObjectReference? stage_module;
     private IJSObjectReference? idle_watch;
@@ -149,6 +153,7 @@
     }
     protected override async Task OnAfterRenderAsync(bool first_render)
     {
+        await Music.SetPlayingAsync(IsSilent && TFTPlayer.Error is null);
         if(first_render)
         {
             await TFTPlayer.OpenAsync();
@@ -204,6 +209,7 @@
     {
         Volume = double.Parse((string)e.Value!, CultureInfo.InvariantCulture);
         await TFTPlayer.SetVolumeAsync(Volume);
+        await Music.SetVolumeAsync(Volume);
     }
     private async Task SetOptionAsync(ChangeEventArgs e, Func<RandomOptions, int, RandomOptions> change)
     {

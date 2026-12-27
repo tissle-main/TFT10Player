@@ -35,6 +35,10 @@ try
     await play.waitFor({ timeout: 120_000 });
     assert.equal(await page.locator(".group-card").count(), 0);
 
+    // the music of the loading screen goes on until the player starts, and comes back on a pause
+    const music = expected => page.waitForFunction(async expected => (await import("./js/background-music.js")).isPlaying() === expected, expected, { timeout: 5000 });
+    await music(true);
+
     await page.getByRole("button", { name: "Manual" }).click();
     const card = page.locator(".group-card", { hasText: "K/DA" });
     await card.waitFor();
@@ -51,6 +55,11 @@ try
     await page.locator(".group-card", { hasText: "Emo" }).getByLabel("Drums").check();
     await page.locator(".tier-bronze", { hasText: "Emo" }).waitFor();
     await page.screenshot({ path: "smoke.png" });
+    await music(false);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await music(true);
+    await page.getByRole("button", { name: "Resume" }).click();
+    await music(false);
 
     // the red bar moves with the music, and a click on it seeks
     const bar = page.getByRole("slider", { name: "Position" });

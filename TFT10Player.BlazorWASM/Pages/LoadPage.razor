@@ -2,6 +2,7 @@
 @layout MainLayout
 @inject NavigationManager Navigator
 @inject FileCachingService FileCacher
+@inject BackgroundMusicService Music
 @inject FileCachingProgressService FileCachingProgress
 @implements IDisposable
 @code
@@ -21,13 +22,13 @@
     {
         if(first_render)
         {
+            await Music.SetPlayingAsync(true);
             await CacheAllAsync();
         }
     }
 }
 
 <div class="w-screen h-screen bg-cover bg-[url('./../assets/images/load-page.jpg')] relative">
-    <audio src="assets/audio/load-page.ogg" autoplay loop></audio>
     <div class="absolute top-1 left-1/2 w-4/5 -translate-x-1/2 transform rounded-md bg-black/60 p-4 shadow-lg">
         <div class="mb-2 text-center text-white">
             <div class="text-sm font-semibold">@StatusText</div>
