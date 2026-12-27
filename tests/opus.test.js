@@ -49,7 +49,7 @@ test("the result does not depend on the size of the chunks", () =>
 {
     const file = open("Start.opus");
     const expected = readAll(file.createReader(), file.count);
-    assert.ok(Math.max(...expected.subarray(0, 96000)) > 0.01);
+    assert.ok(Math.max(...expected.subarray(960000, 1056000)) > 0.01);
     assert.deepEqual(readAll(file.createReader(), 9602), expected);
     file.dispose();
 });
