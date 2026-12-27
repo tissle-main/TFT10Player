@@ -238,41 +238,36 @@ code {
         container-type: size;
     }
 
-    /* The white outline is the vertical line between the columns, so it moves together with the edges */
+    /* The white outline is the line between the panels, so it moves together with the edges */
     .stage-panel {
+        --from: calc(var(--start) * 100%);
+        --length: calc(var(--size) * 100%);
         position: absolute;
-        top: -4px;
-        bottom: -4px;
-        left: calc(var(--left) * 100%);
-        width: calc(var(--width) * 100%);
+        inset: -4px auto -4px var(--from);
+        width: var(--length);
         overflow: hidden;
         background: #0a0a0c;
         box-shadow: 0 0 0 3px #fff;
-        transition: left var(--stage-time) var(--stage-easing), width var(--stage-time) var(--stage-easing);
+        transition: inset var(--stage-time) var(--stage-easing), width var(--stage-time) var(--stage-easing), height var(--stage-time) var(--stage-easing);
     }
 
-    /* While a panel grows, its content stands still: it has the final width and is attached to the side the panel grows from */
+    /* While a panel grows, its content stands still: it has the final size and is attached to the side the panel grows from */
     .stage-content {
         position: absolute;
-        top: 0;
-        bottom: 0;
-        width: calc(var(--width) * 100cqw);
-        transition: width var(--stage-time) var(--stage-easing);
+        inset: 0 auto 0 0;
+        width: calc(var(--size) * 100cqw);
+        transition: width var(--stage-time) var(--stage-easing), height var(--stage-time) var(--stage-easing);
     }
 
-    .stage-from-left {
-        animation: stage-left var(--stage-time) var(--stage-easing);
-
-        .stage-content {
-            left: 0;
-        }
+    .stage-from-start {
+        animation: stage-start var(--stage-time) var(--stage-easing);
     }
 
-    .stage-from-right {
-        animation: stage-right var(--stage-time) var(--stage-easing);
+    .stage-from-end {
+        animation: stage-end var(--stage-time) var(--stage-easing);
 
         .stage-content {
-            right: 0;
+            inset: 0 0 0 auto;
         }
     }
 
@@ -285,22 +280,22 @@ code {
         }
     }
 
-    @keyframes stage-left {
+    @keyframes stage-start {
         from {
             width: 0;
         }
     }
 
-    @keyframes stage-right {
+    @keyframes stage-end {
         from {
-            left: calc((var(--left) + var(--width)) * 100%);
+            left: calc((var(--start) + var(--size)) * 100%);
             width: 0;
         }
     }
 
     @keyframes stage-center {
         from {
-            left: calc((var(--left) + var(--width) / 2) * 100%);
+            left: calc((var(--start) + var(--size) / 2) * 100%);
             width: 0;
         }
     }
@@ -317,7 +312,7 @@ code {
     /* Seen only when the group has the whole screen */
     .stage-art-wide {
         object-position: 50% 20%;
-        opacity: calc((var(--width) - 0.9) * 999);
+        opacity: calc((var(--size) - 0.9) * 999);
         transition: opacity var(--stage-time) var(--stage-easing);
     }
 
@@ -336,6 +331,67 @@ code {
 
     .stage:has(~ .idle .auto-hide) .stage-label {
         opacity: 1;
+    }
+
+    /* Phones and tablets held upright: the same, but the panels are rows */
+    @media (orientation: portrait) {
+        .stage-panel {
+            inset: var(--from) -4px auto -4px;
+            width: auto;
+            height: var(--length);
+        }
+
+        .stage-content {
+            inset: 0 0 auto 0;
+            width: auto;
+            height: calc(var(--size) * 100cqh);
+        }
+
+        .stage-from-start {
+            animation-name: stage-start-row;
+        }
+
+        .stage-from-end {
+            animation-name: stage-end-row;
+
+            .stage-content {
+                inset: auto 0 0 0;
+            }
+        }
+
+        .stage-from-center {
+            animation-name: stage-center-row;
+
+            .stage-content {
+                inset: 50% 0 auto 0;
+                transform: translateY(-50%);
+            }
+        }
+
+        /* the whole art does not fit into a tall screen */
+        .stage-art-wide {
+            display: none;
+        }
+    }
+
+    @keyframes stage-start-row {
+        from {
+            height: 0;
+        }
+    }
+
+    @keyframes stage-end-row {
+        from {
+            top: calc((var(--start) + var(--size)) * 100%);
+            height: 0;
+        }
+    }
+
+    @keyframes stage-center-row {
+        from {
+            top: calc((var(--start) + var(--size) / 2) * 100%);
+            height: 0;
+        }
     }
 
     /* Controls over the arts */

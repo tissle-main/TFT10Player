@@ -107,7 +107,7 @@ try
             const end = performance.now() + 1900;
             const watch = () =>
             {
-                const widths = [...document.querySelectorAll(".stage-panel")].map(panel => [panel.getBoundingClientRect().width, Number(panel.style.getPropertyValue("--width")) * innerWidth]);
+                const widths = [...document.querySelectorAll(".stage-panel")].map(panel => [panel.getBoundingClientRect().width, Number(panel.style.getPropertyValue("--size")) * innerWidth]);
                 window.partial += widths.some(([now, final]) => now > 1 && now < final - 1);
                 if (performance.now() < end) requestAnimationFrame(watch);
             };
@@ -173,6 +173,25 @@ try
         await page.setViewportSize({ width, height });
         const overflow = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
         assert.ok(overflow <= 0, `${width}x${height} needs scrolling: ${overflow} px`);
+    }
+
+    // on a phone the arts are rows of the full width, and the names fit
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (let i = 0; i < 3; i++)
+    {
+        await page.mouse.move(100, 100 + i);
+        await page.getByRole("button", { name: "Random Tracks" }).click();
+        await page.waitForTimeout(3500);
+        const rows = await page.evaluate(() => [...document.querySelectorAll(".stage-panel")].map(panel =>
+        {
+            const { top, height, width } = panel.getBoundingClientRect();
+            const label = panel.querySelector(".stage-label").getBoundingClientRect();
+            return { top, height, width, labelTop: label.top - top, labelWidth: label.width, visible: getComputedStyle(panel.querySelector(".stage-label")).opacity };
+        }).sort((a, b) => a.top - b.top));
+        rows.forEach((row, n) => assert.ok(
+            Math.abs(row.top - 844 / rows.length * n) < 1 && Math.abs(row.height - 844 / rows.length) < 1 && row.width >= 390
+            && Math.abs(row.labelTop) < 1 && row.labelWidth <= 390 && row.visible === "1", JSON.stringify(rows)));
+        console.log(`left: ${rows.length} rows`);
     }
 
     // a direct link: 404.html hands over to the router, and the tracks are already in the browser

@@ -1,11 +1,11 @@
 ﻿@implements IAsyncDisposable
 @inject IJSRuntime JS
 
-@* Full-screen arts of the groups that are playing, from one to three: drums | main | secondary *@
+@* Full-screen arts of the groups that are playing, from one to three: drums | main | secondary. Side by side, or one under another on a portrait screen *@
 <div class="stage" aria-hidden="true">
     @foreach(Panel panel in panels)
     {
-        <div @key=@panel.Id class="stage-panel stage-from-@panel.Side" style="--left: @ToCss(panel.Left); --width: @ToCss(panel.Width); z-index: @panel.Level">
+        <div @key=@panel.Id class="stage-panel stage-from-@panel.Side" style="--start: @ToCss(panel.Start); --size: @ToCss(panel.Size); z-index: @panel.Level">
             <div class="stage-content">
                 <img class="stage-art" src=@GroupLook.ArtOf(panel.Track) style="object-position: @GroupLook.FocusOf(panel.Track)% 20%" alt="" />
                 @if(GroupLook.WideArtOf(panel.Track) is { } wide)
@@ -32,11 +32,11 @@
         public int Id { get; } = id;
         public TrackId Track { get; } = track;
 
-        // in parts of the width of the screen
-        public double Left { get; set; }
-        public double Width { get; set; }
+        // in parts of the width of the screen, or of its height when it is portrait
+        public double Start { get; set; }
+        public double Size { get; set; }
 
-        /// <summary>Where the panel appears from: left, center or right.</summary>
+        /// <summary>Where the panel appears from: start, center or end.</summary>
         public string Side { get; set; } = "center";
         public int Level { get; set; }
 
@@ -105,12 +105,12 @@
             {
                 old.Remove(panel);
             }
-            panel.Left = (double)i / tracks.Length;
-            panel.Width = 1.0 / tracks.Length;
+            panel.Start = (double)i / tracks.Length;
+            panel.Size = 1.0 / tracks.Length;
             panel.Level = change * 2 + (is_new ? 1 : 0);
             if(is_new)
             {
-                panel.Side = tracks.Length is 1 ? "center" : i is 0 ? "left" : i == tracks.Length - 1 ? "right" : "center";
+                panel.Side = tracks.Length is 1 ? "center" : i is 0 ? "start" : i == tracks.Length - 1 ? "end" : "center";
             }
         }
         foreach(Panel panel in old)
