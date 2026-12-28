@@ -274,11 +274,11 @@
   .h-3 {
     height: calc(var(--spacing) * 3);
   }
+  .h-dvh {
+    height: 100dvh;
+  }
   .h-full {
     height: 100%;
-  }
-  .h-screen {
-    height: 100vh;
   }
   .min-h-dvh {
     min-height: 100dvh;
@@ -612,6 +612,11 @@
   .lg\:grid-cols-4 {
     @media (width >= 64rem) {
       grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .portrait\:bg-\[url\(\'\.\/\.\.\/assets\/images\/load-page-portrait\.jpg\'\)\] {
+    @media (orientation: portrait) {
+      background-image: url('./../assets/images/load-page-portrait.jpg');
     }
   }
   .roomy\:gap-2 {
