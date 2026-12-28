@@ -2,6 +2,7 @@ import { SampleReader } from "./sample-readers/sample-reader.js";
 import { FadeState } from "./sample-readers/fade-sample-reader.js";
 import { Tracks } from "./tracks/tracks.js";
 import { TrackPeriod } from "./tracks/track-period.js";
+import { samplesToPatternEnd } from "./tracks/patterns.js";
 
 /** @typedef {{ group: number, type: number }} TrackId */
 /** @typedef {import("./sample-readers/fade-sample-reader.js").FadeSampleReader} FadeSampleReader */
@@ -19,7 +20,7 @@ const keyOf = ({ group, type }) => `${group}:${type}`;
  * - `position` is the clock of the mix. It does not depend on which voices exist.
  *
  * Changing the period and restarting are transitions: all voices fade out, then the
- * new state starts from position 0 with whatever `tracks` holds at that moment.
+ * new state starts from its position with whatever `tracks` holds at that moment.
  */
 export class Mixer extends SampleReader
 {
@@ -37,8 +38,12 @@ export class Mixer extends SampleReader
         this.voices = new Map();
         /** @type {FadeSampleReader | null} */
         this.intro = null;
-        /** @type {{ period: number, intro: boolean } | null} */
+        /** @type {{ period: number, intro: boolean, position: number } | null} */
         this.transition = null;
+        /** Length of the fades that begin from now on, in frames */
+        this.fadeFrames = SampleReader.secondsToFrames(1);
+        /** @type {(() => void) | null} */
+        this.patternEndCallback = null;
 
         /** @type {{ position: number, left: number } | null} a jump that waits for the ramp down to finish */
         this.jump = null;
@@ -76,9 +81,18 @@ export class Mixer extends SampleReader
         }
         if (!keepIntro)
         {
-            this.intro?.fadeOut();
+            this._fadeOut(this.intro);
         }
         this._syncVoices();
+    }
+
+    /**
+     * Calls back once, one bar before the end of a pattern
+     * @param {(() => void) | null} callback
+     */
+    onPatternEnd(callback)
+    {
+        this.patternEndCallback = callback;
     }
 
     /** The period that is playing or, during a transition, the one that is about to */
@@ -87,7 +101,11 @@ export class Mixer extends SampleReader
         return this.transition?.period ?? this.period;
     }
 
-    setPeriod(period)
+    /**
+     * @param {number} period
+     * @param {number} position in samples, where the new period starts
+     */
+    setPeriod(period, position = 0)
     {
         if (period === this.targetPeriod)
         {
@@ -100,7 +118,7 @@ export class Mixer extends SampleReader
             this._syncVoices();
             return;
         }
-        this._beginTransition(period, false);
+        this._beginTransition(period, false, position);
     }
 
     /**
@@ -110,7 +128,7 @@ export class Mixer extends SampleReader
     restart(intro)
     {
         this.tracks = new Map();
-        this._beginTransition(TrackPeriod.Early, intro);
+        this._beginTransition(TrackPeriod.Early, intro, 0);
     }
 
     /**
@@ -121,7 +139,7 @@ export class Mixer extends SampleReader
     {
         if (this.transition !== null)
         {
-            return; // it starts from 0 anyway
+            return; // the position is already chosen
         }
         position = Math.max(0, Math.min(position, Tracks.loopStart(this.period) - SampleReader.ChannelCount)) & ~1;
         this.jump = { position, left: this.jump?.left ?? rampSamples };
@@ -147,13 +165,20 @@ export class Mixer extends SampleReader
 
     /* ========= Voices ========= */
 
+    /** @param {FadeSampleReader | null} reader */
+    _fadeOut(reader)
+    {
+        reader?.setDuration(this.fadeFrames);
+        reader?.fadeOut();
+    }
+
     _syncVoices()
     {
         for (const [reader, key] of this.voices)
         {
             if (!this.tracks.has(key))
             {
-                reader.fadeOut();
+                this._fadeOut(reader);
             }
         }
         for (const [key, { group, type }] of this.tracks)
@@ -164,6 +189,7 @@ export class Mixer extends SampleReader
                 this._addVoice(reader, key);
                 reader.silence();
             }
+            reader.setDuration(this.fadeFrames);
             reader.fadeIn();
         }
     }
@@ -254,30 +280,32 @@ export class Mixer extends SampleReader
 
     /* ========= Transition ========= */
 
-    _beginTransition(period, intro)
+    _beginTransition(period, intro, position)
     {
-        this.transition = { period, intro };
+        this.transition = { period, intro, position };
         this.jump = null;
         for (const reader of this.voices.keys())
         {
-            reader.fadeOut();
+            this._fadeOut(reader);
         }
-        this.intro?.fadeOut();
+        this._fadeOut(this.intro);
     }
 
     _completeTransition()
     {
-        const { period, intro } = this.transition;
+        const { period, intro, position } = this.transition;
         this.transition = null;
         this.voices.clear();
         this.period = period;
-        this._position = 0;
+        this._position = position;
+        this.rampUp = position > 0 ? rampSamples : 0;
         this.looped = false;
         this.intro = null;
         if (intro)
         {
             this.intro = Tracks.startTrack;
             this.intro.position = 0;
+            this.intro.setDuration(this.fadeFrames);
             this.intro.fullVolume();
             this.running = true;
         }
@@ -344,6 +372,18 @@ export class Mixer extends SampleReader
         if (this.isBeforeHandoff)
         {
             return Tracks.introHandoff - this._position;
+        }
+        if (this.patternEndCallback !== null && this.running)
+        {
+            const left = samplesToPatternEnd(this.period, this._position);
+            if (left > 0)
+            {
+                return left;
+            }
+            const callback = this.patternEndCallback;
+            this.patternEndCallback = null;
+            callback();
+            return this._samplesToNextChange();
         }
         return Infinity;
     }

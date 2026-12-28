@@ -125,7 +125,7 @@ try
         await page.evaluate(() =>
         {
             window.partial = 0;
-            const end = performance.now() + 1900;
+            const end = performance.now() + 3000;
             const watch = () =>
             {
                 const widths = [...document.querySelectorAll(".stage-panel")].map(panel => [panel.getBoundingClientRect().width, Number(panel.style.getPropertyValue("--size")) * innerWidth]);
@@ -135,7 +135,7 @@ try
             watch();
         });
         await page.getByRole("button", { name: "Random Tracks" }).click();
-        await page.waitForTimeout(i === 4 ? 200 : 2000); // once in the middle of the animation
+        await page.waitForTimeout(i === 4 ? 200 : 3200); // once in the middle of the animation
         if (i === 4) continue;
         const frames = await page.evaluate(() => window.partial);
         console.log(`left: ${frames} frames of the animation`);

@@ -7,13 +7,14 @@ import { TrackGroup } from "./tracks/track-group.js";
 import { TrackPeriod } from "./tracks/track-period.js";
 import { TrackType } from "./tracks/track-type.js";
 import { Tracks } from "./tracks/tracks.js";
+import { barsToSeconds, firstPattern } from "./tracks/patterns.js";
 
 const introMix = { drums: null, main: { group: TrackGroup.NoOrigin, type: TrackType.Main }, secondary: null };
 const emptyMix = { drums: null, main: null, secondary: null };
 
 /**
  * Decides what the mixer plays.
- * Random: timers change tracks and period. Manual: only the user does.
+ * Random: timers change tracks and period, a timer that has gone off waits for the end of the pattern. Manual: only the user does.
  * Switching the mode keeps the current mix playing.
  */
 export class Player
@@ -33,6 +34,7 @@ export class Player
         this.timeline = new EventSampleReader(this.mixer);
         this.tracksTimer = null;
         this.periodTimer = null;
+        this.due = { tracks: false, period: false }; // changes that wait for the end of the pattern
         this.mix = emptyMix; // what the random mode shows, see random-mix.js
 
         /** @type {((state: object) => void) | null} */
@@ -49,6 +51,7 @@ export class Player
         const tracks = [...this.mixer.tracks.values()];
         const random = this.mode === PlayerMode.Random;
         this._stopTimers();
+        this._setFade(1);
         this.mixer.restart(random);
         this.mix = emptyMix;
         if (!random)
@@ -91,6 +94,7 @@ export class Player
         {
             tracks.push({ group, type });
         }
+        this._setFade(1);
         this.mixer.setTracks(tracks);
         this.started = true;
         this._notify();
@@ -99,6 +103,7 @@ export class Player
     clearTracks()
     {
         this._toManual();
+        this._setFade(1);
         this.mixer.setTracks([]);
         this._notify();
     }
@@ -121,8 +126,10 @@ export class Player
         {
             this._setMix(introMix); // the intro is cut, so its first track comes now
         }
-        const { targetPeriod } = this.mixer;
-        this.mixer.setPeriod(targetPeriod === TrackPeriod.Early ? TrackPeriod.Late : TrackPeriod.Early);
+        const period = this.mixer.targetPeriod === TrackPeriod.Early ? TrackPeriod.Late : TrackPeriod.Early;
+        const random = this.mode === PlayerMode.Random;
+        this._setFade(random ? this._barSeconds : 1);
+        this.mixer.setPeriod(period, random ? firstPattern(period) : 0); // the random mode has no pause there
         if (this.mode === PlayerMode.Random && this.started)
         {
             if (this.tracksTimer === null)
@@ -181,14 +188,27 @@ export class Player
             duration: Tracks.loopStart(this.mixer.targetPeriod) / SampleReader.SamplesPerSecond,
             tracks: [...this.mixer.tracks.values()],
             slots: [this.mix.drums, this.mix.main, this.mix.secondary],
+            fade: this.mixer.fadeFrames / SampleReader.FramesPerSecond,
             intro: this.mixer.transition?.intro ?? this.mixer.intro !== null,
             randomOptions: this.randomOptions
         };
     }
 
+    get _barSeconds()
+    {
+        return barsToSeconds(this.mixer.period, 1);
+    }
+
+    _setFade(seconds)
+    {
+        this.mixer.fadeFrames = SampleReader.secondsToFrames(seconds);
+    }
+
+    /** In the random mode tracks change during one bar */
     _setMix(mix, keepIntro = false)
     {
         this.mix = mix;
+        this._setFade(this.mode === PlayerMode.Random && !keepIntro ? this._barSeconds : 1);
         this.mixer.setTracks(tracksOf(mix), keepIntro);
     }
 
@@ -221,6 +241,8 @@ export class Player
         this.timeline.clear();
         this.tracksTimer = null;
         this.periodTimer = null;
+        this.due = { tracks: false, period: false };
+        this.mixer.onPatternEnd(null);
     }
 
     _startTimers()
@@ -233,25 +255,43 @@ export class Player
     {
         const { minTracksMinutes, maxTracksMinutes } = this.randomOptions;
         this.timeline.removeEvent(this.tracksTimer);
-        this.tracksTimer = this._addTimer(minTracksMinutes, maxTracksMinutes, () =>
-        {
-            this._setMix(pickRandomMix());
-            this._startTracksTimer();
-            this._notify();
-        });
+        this.due.tracks = false;
+        this.tracksTimer = this._addTimer(minTracksMinutes, maxTracksMinutes, "tracks");
     }
 
     _startPeriodTimer()
     {
         const { minPeriodMinutes, maxPeriodMinutes } = this.randomOptions;
         this.timeline.removeEvent(this.periodTimer);
-        this.periodTimer = this._addTimer(minPeriodMinutes, maxPeriodMinutes, () => this.changePeriod());
+        this.due.period = false;
+        this.periodTimer = this._addTimer(minPeriodMinutes, maxPeriodMinutes, "period");
     }
 
-    _addTimer(min, max, action)
+    /** @param {"tracks" | "period"} change */
+    _addTimer(min, max, change)
     {
         const minutes = min + Math.floor(Math.random() * (max - min + 1));
-        return this.timeline.addEvent(SampleReader.secondsToSamples(minutes * 60), action);
+        const wait = barsToSeconds(this.mixer.targetPeriod, 4); // a half of a pattern: on average the change comes on time
+        return this.timeline.addEvent(SampleReader.secondsToSamples(minutes * 60 - wait), () =>
+        {
+            this.due[change] = true;
+            this.mixer.onPatternEnd(() => this._onPatternEnd());
+        });
+    }
+
+    _onPatternEnd()
+    {
+        const { tracks, period } = this.due;
+        if (tracks)
+        {
+            this._setMix(pickRandomMix());
+            this._startTracksTimer();
+        }
+        if (period)
+        {
+            this.changePeriod();
+        }
+        this._notify();
     }
 
     /**

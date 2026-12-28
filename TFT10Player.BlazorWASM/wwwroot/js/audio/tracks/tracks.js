@@ -1,5 +1,6 @@
 ﻿import { TrackFile } from "./track-file.js";
 import { TrackPeriod } from "./track-period.js";
+import { barsToSeconds, loopSeconds } from "./patterns.js";
 import { TrackGroup } from "./track-group.js";
 import { TrackType } from "./track-type.js";
 import { FadeSampleReader } from "../sample-readers/fade-sample-reader.js";
@@ -14,11 +15,6 @@ import { SampleReader } from "../sample-readers/sample-reader.js";
  */
 export class Tracks
 {
-
-    static lateLoopStartSeconds = (240 / 90) * 58;
-    static noOriginStartSeconds = (240 / 140) * 33;
-    static earlyLoopStartSeconds = (240 / 140) * 112;
-
     /** @type {TrackFile[]} */
     static all = [];
 
@@ -140,14 +136,12 @@ export class Tracks
      * @param {TrackPeriod} period
      */
     static loopStart(period) {
-        return SampleReader.secondsToSamples(
-            period === TrackPeriod.Early ? Tracks.earlyLoopStartSeconds : Tracks.lateLoopStartSeconds
-        );
+        return SampleReader.secondsToSamples(loopSeconds(period));
     }
 
     /** Where the intro expects the first track, in samples */
     static get introHandoff() {
-        return SampleReader.secondsToSamples(Tracks.noOriginStartSeconds);
+        return SampleReader.secondsToSamples(barsToSeconds(TrackPeriod.Early, 33));
     }
 
     /**

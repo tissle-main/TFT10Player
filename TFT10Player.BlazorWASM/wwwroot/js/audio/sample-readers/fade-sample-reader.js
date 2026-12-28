@@ -12,12 +12,11 @@ export class FadeSampleReader extends SampleReader {
     /* ========= Static ========= */
 
     /**
-     * Fade function
-     * tanh(3.14x)
-     * @param {number} sample
+     * Equal power: when one track replaces another, together they are as loud as each of them alone
+     * @param {number} x from 0 to 1
      */
-    static tanhFade(x) {
-        return Math.tanh(3.14 * x);
+    static fade(x) {
+        return Math.sin(x * Math.PI / 2);
     }
 
     /* ========= Instance ========= */
@@ -49,6 +48,12 @@ export class FadeSampleReader extends SampleReader {
     fullVolume() {
         this.fadePosition = this.fadeDuration;
         this.fadingState = FadeState.None;
+    }
+
+    /** Keeps the current level @param {number} frames */
+    setDuration(frames) {
+        this.fadePosition = Math.round(this.fadePosition / this.fadeDuration * frames);
+        this.fadeDuration = frames;
     }
 
     // By default both fades continue from the current level, so interrupting one does not click
@@ -91,7 +96,7 @@ export class FadeSampleReader extends SampleReader {
 
         // iterate stereo pairs
         for (let i = 0; i < len; i += 2) {
-            const factor = FadeSampleReader.tanhFade(pos / duration);
+            const factor = FadeSampleReader.fade(pos / duration);
 
             buffer[i] *= factor;
             buffer[i + 1] *= factor;

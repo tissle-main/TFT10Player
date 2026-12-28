@@ -26,6 +26,7 @@ the saved hashes and sizes, and downloads what is missing, cut or has a new vers
 - `wwwroot/js/audio/mixer.js` plays the set of tracks it is told to and keeps the clock
 - `wwwroot/js/audio/opus-file.js` and `sample-readers/opus-sample-reader.js` decode the tracks piece by piece
 - `wwwroot/js/audio/player.js` decides what to play: random and manual modes
+- `wwwroot/js/audio/tracks/patterns.js` knows the tempo and where the patterns begin, the random mode changes tracks there
 - `wwwroot/js/tft-player-worker.js` runs the player, `wwwroot/js/main.js` connects it to Blazor (`TFTPlayerInteropService`)
 
 # LEGAL
