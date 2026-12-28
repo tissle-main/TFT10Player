@@ -216,7 +216,7 @@ html {
 
     /* ===== Random mode: arts on the whole screen, see Stage.razor ===== */
     .stage {
-        --stage-time: 1s; /* the same as the fade of the tracks in tracks.js */
+        --stage-time: 1s; /* Stage.razor sets it to the time that the change of the tracks takes */
         --stage-easing: cubic-bezier(0.22, 1, 0.36, 1); /* fast at first, slows down to the end */
         position: fixed;
         inset: 0;

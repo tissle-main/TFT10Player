@@ -77,9 +77,9 @@ test("track change during the intro keeps the automatic period change", () =>
     player.start();
     play(player, 10);
     player.changeTracks();
-    play(player, 299);
+    play(player, 285);
     assert.equal(player.getState().period, P.Early);
-    play(player, 3);
+    play(player, 25);
     assert.equal(player.getState().period, P.Late);
 });
 
@@ -303,6 +303,68 @@ test("the slots follow the random mode", () =>
     assert.deepEqual(toMix([{ group: G.KDA, type: T.Secondary }]).main, { group: G.KDA, type: T.Secondary });
     player.start();
     assert.deepEqual(player.getState().slots, [null, null, null]);
+});
+
+test("the random mode changes tracks during the last bar of a pattern", () =>
+{
+    const bar = { [P.Early]: 240 / 140, [P.Late]: 240 / 90 };
+    const patterns = {
+        [P.Early]: [4, 12, 20, 28, 36, 40, 48, 56, 58, 66, 74, 82, 90, 98, 100, 108],
+        [P.Late]: [4, 12, 20, 28, 32, 34, 42, 46, 54]
+    };
+    player.start();
+    play(player, 58);
+    let time = 0;
+    const changes = [];
+    let last = JSON.stringify(player.getState().slots);
+    let period = P.Early;
+    player.onStateChanged = state =>
+    {
+        const slots = JSON.stringify(state.slots);
+        if (slots === last && state.period === period) return;
+        const { mixer } = player;
+        const bars = mixer.position / second / bar[mixer.period];
+        assert.ok(patterns[mixer.period].some(end => Math.abs(end - 1 - bars) < 0.001), `at the bar ${bars}`);
+        assert.ok(Math.abs(state.fade - bar[mixer.period]) < 0.001, "it takes one bar");
+        changes.push({ time, period: state.period });
+        [last, period] = [slots, state.period];
+    };
+    for (; time < 1500; time += 0.1) player.read(buffer);
+    player.onStateChanged = null;
+    assert.ok(changes.some(change => change.period === P.Late) && changes.length > 15, JSON.stringify(changes));
+    const average = 1500 / changes.length;
+    assert.ok(average > 50 && average < 75, `every ${average} s`);
+});
+
+test("after a change of the period the random mode starts from the first pattern when the old one ends", () =>
+{
+    player.start();
+    play(player, 130);
+    const seconds = player.position;
+    player.changePeriod();
+    play(player, 1.7);
+    assert.equal(player.mixer.period, P.Early);
+    play(player, 0.1);
+    assert.equal(player.mixer.period, P.Late);
+    assert.ok(Math.abs(player.position - 4 * 240 / 90) < 0.1, `${player.position}, was ${seconds}`);
+
+    player.setMode(PlayerMode.Manual);
+    player.changePeriod();
+    play(player, 1.1);
+    assert.equal(player.mixer.period, P.Early);
+    assert.ok(player.position < 0.2, "by hand it starts from the beginning");
+});
+
+test("a change that waits for the end of the pattern does not come in the manual mode", () =>
+{
+    player.start();
+    play(player, 130);
+    player.due.tracks = true;
+    player.mixer.onPatternEnd(() => player._onPatternEnd());
+    const mix = names(player);
+    player.setMode(PlayerMode.Manual);
+    play(player, 60);
+    assert.deepEqual(names(player), mix);
 });
 
 test("random options stay valid", () =>

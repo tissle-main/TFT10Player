@@ -2,7 +2,7 @@
 @inject IJSRuntime JS
 
 @* Full-screen arts of the groups that are playing, from one to three: drums | main | secondary. Side by side, or one under another on a portrait screen *@
-<div class="stage" aria-hidden="true">
+<div class="stage" style="--stage-time: @ToCss(duration)s" aria-hidden="true">
     @foreach(Panel panel in panels)
     {
         <div @key=@panel.Id class="stage-panel stage-from-@panel.Side" style="--start: @ToCss(panel.Start); --size: @ToCss(panel.Size); z-index: @panel.Level">
@@ -25,8 +25,6 @@
 
 @code
 {
-    private const int AnimationMilliseconds = 1000; // the same as --stage-time in tailwind.css
-
     private sealed class Panel(int id, TrackId track)
     {
         public int Id { get; } = id;
@@ -52,6 +50,10 @@
     /// <summary>All tracks that are playing, they define the tiers of the groups.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<TrackId> Selected { get; set; } = [];
 
+    /// <summary>Seconds that a change of the tracks takes, so the arts change together with the sound.</summary>
+    [Parameter, EditorRequired] public double Duration { get; set; }
+
+    private double duration = 1; // of the last change
     private readonly List<Panel> panels = [];
     private TrackId[] shown = [];
     private int change;
@@ -68,6 +70,7 @@
         shown = tracks;
         change += 1;
         int current = change;
+        double seconds = Duration;
 
         // The arts have to be ready, otherwise empty panels would slide in
         module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
@@ -77,9 +80,10 @@
             return; // the tracks have changed again meanwhile
         }
 
+        duration = seconds;
         Arrange(tracks);
         StateHasChanged();
-        await Task.Delay(AnimationMilliseconds + 200);
+        await Task.Delay(TimeSpan.FromSeconds(seconds + 0.2));
         panels.RemoveAll(panel => panel.CoveredBy <= current);
         StateHasChanged();
     }
