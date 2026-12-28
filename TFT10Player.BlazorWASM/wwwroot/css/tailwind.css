@@ -5,9 +5,9 @@
 /* Enough space for the player in full size, otherwise it is more compact, so that it fits without scrolling */
 @custom-variant roomy (@media (width >= 64rem) and (height >= 42rem));
 
-/* Seen when the window is too small for the player */
 html {
-    scrollbar-color: rgb(255 255 255 / 0.3) #000;
+    background: #000; /* no white flash before the first page */
+    scrollbar-color: rgb(255 255 255 / 0.3) #000; /* seen when the window is too small for the player */
 }
 
 #blazor-error-ui {
@@ -31,37 +31,52 @@ html {
         top: 0.5rem;
     }
 
+/* Seen while Blazor starts: an equalizer, its bars light up one by one. Blazor sets the variables with the percentage. */
 .loading-progress {
-    position: absolute;
-    display: block;
-    width: 8rem;
-    height: 8rem;
-    inset: 20vh 0 auto 0;
-    margin: 0 auto 0 auto;
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    color: #fff;
 }
 
-    .loading-progress circle {
-        fill: none;
-        stroke: #e0e0e0;
-        stroke-width: 0.6rem;
-        transform-origin: 50% 50%;
-        transform: rotate(-90deg);
+.loading-progress-bars {
+    --bar: 0.75rem;
+    --step: 1.25rem; /* a bar and a gap */
+    display: flex;
+    gap: calc(var(--step) - var(--bar));
+    height: 8rem;
+
+    span {
+        width: var(--bar);
+        border-radius: 99px;
+        /* one gradient for all the bars, each shows its own part */
+        background: linear-gradient(to right, #ff5fa8, #ffa52e, #c6f135, #2fd9e8, #4b7bff) calc(var(--i) * -1 * var(--step)) 0 / calc(13 * var(--step)) 100%;
+        opacity: clamp(20%, (var(--blazor-load-percentage, 0%) - var(--i) * 7.5%) * 13, 100%);
+        transition: opacity 0.2s;
+        /* the periods differ, so the bars never move in step */
+        animation: loading-bar calc(0.7s + mod(var(--i) * 5, 7) * 0.09s) calc(var(--i) * -0.37s) ease-in-out infinite alternate;
+    }
+}
+
+@keyframes loading-bar {
+    from {
+        transform: scaleY(0.2);
     }
 
-        .loading-progress circle:last-child {
-            stroke: #1b6ec2;
-            stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-            transition: stroke-dasharray 0.05s ease-in-out;
-        }
-
-.loading-progress-text {
-    position: absolute;
-    text-align: center;
-    font-weight: bold;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+    to {
+        transform: scaleY(1);
+    }
 }
 
-    .loading-progress-text:after {
+.loading-progress-text {
+    font-variant-numeric: tabular-nums;
+}
+
+    .loading-progress-text::after {
         content: var(--blazor-load-percentage-text, "Loading");
     }
 
