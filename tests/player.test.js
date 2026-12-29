@@ -426,6 +426,82 @@ test("a restart in the manual mode keeps the tracks and the period", () =>
     assert.ok(Math.abs(player.position - 2) < 0.02);
 });
 
+/** What PlayerChoiceService keeps */
+const choiceOf = player =>
+{
+    const { mode, period, tracks, randomOptions } = player.getState();
+    return JSON.parse(JSON.stringify({ mode, period, tracks: mode === PlayerMode.Manual ? tracks : [], randomOptions }));
+};
+
+test("the choice of the user comes back silently", () =>
+{
+    player.setTrack(G.KDA, T.Main, true);
+    player.setTrack(G.Jazz, T.Main, true);
+    player.changePeriod();
+    player.setRandomOptions({ maxTracksMinutes: 4 });
+    const choice = choiceOf(player);
+    const mix = names(player);
+
+    const ways = {
+        start: [() => player.start(), mix],
+        "one more track": [() => player.setTrack(G.Maestro, T.Main, true), [...mix, `${G.Maestro}:${T.Main}`].sort()]
+    };
+    for (const [way, [begin, expected]] of Object.entries(ways))
+    {
+        player = new Player();
+        player.restore(choice);
+        assert.deepEqual(choiceOf(player), choice);
+        assert.equal(player.getState().started, false);
+        assert.equal(play(player, 5), 0, "it must not play by itself");
+        begin();
+        assert.ok(play(player, 3) > 0);
+        assert.deepEqual(names(player), expected, way);
+        assert.equal(voices(player).length, expected.length);
+        assert.equal(player.mixer.period, P.Late);
+    }
+
+    player = new Player();
+    player.seek(190); // Late is shorter
+    player.changePeriod();
+    assert.equal(player.position, 0);
+
+    // neither a change of the period nor of the mode starts the restored mix
+    player = new Player();
+    player.restore(choice);
+    player.changePeriod();
+    assert.equal(player.getState().period, P.Early);
+    player.setMode(PlayerMode.Random);
+    assert.equal(play(player, 5), 0);
+    player.start();
+    play(player, 5);
+    assert.deepEqual(names(player), []);
+    assert.ok(player.getState().intro);
+});
+
+test("the random mode comes back without its mix", () =>
+{
+    player.changeTracks();
+    player.changePeriod();
+    play(player, 5);
+    const choice = choiceOf(player);
+    player = new Player();
+    player.restore({ ...choice, tracks: [{ group: G.KDA, type: T.Main }] });
+    assert.equal(player.getState().mode, PlayerMode.Random);
+    assert.equal(player.getState().period, P.Late);
+    assert.deepEqual(names(player), []);
+});
+
+test("what does not make sense in the saved choice is left out", () =>
+{
+    const initial = JSON.stringify(new Player().getState());
+    for (const choice of [null, undefined, {}, { mode: 7, period: "x", tracks: 5, randomOptions: { minTracksMinutes: null, other: 3 } }, { mode: 1, tracks: [null, 3, { group: 99, type: 0 }, { group: G.Jazz, type: T.Drums }] }])
+    {
+        player = new Player();
+        player.restore(choice);
+        assert.equal(JSON.stringify({ ...player.getState(), mode: PlayerMode.Random }), initial);
+    }
+});
+
 test("random options stay valid", () =>
 {
     player.setRandomOptions({ minTracksMinutes: 7 });

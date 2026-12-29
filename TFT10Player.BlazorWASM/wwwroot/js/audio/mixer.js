@@ -65,14 +65,7 @@ export class Mixer extends SampleReader
      */
     setTracks(tracks, keepIntro = false)
     {
-        this.tracks = new Map();
-        for (const { group, type } of tracks)
-        {
-            if (Tracks.findTrack(this.period, group, type) !== undefined)
-            {
-                this.tracks.set(keyOf({ group, type }), { group, type });
-            }
-        }
+        this.tracks = this._existing(tracks);
         if (this.transition !== null)
         {
             // the transition picks the new set up when it completes
@@ -134,6 +127,19 @@ export class Mixer extends SampleReader
     }
 
     /**
+     * Choose what the first sound will be, without playing it
+     * @param {number} period
+     * @param {Iterable<TrackId>} tracks
+     */
+    prepare(period, tracks)
+    {
+        this.period = period;
+        this.tracks = this._existing(tracks);
+        this._position = 0;
+        this.jump = null;
+    }
+
+    /**
      * Choose where the first sound will be. Does nothing after it, or if the user has already chosen the place.
      * @param {number} position in samples
      */
@@ -181,6 +187,14 @@ export class Mixer extends SampleReader
         return this.intro !== null
             && this.intro.fadingState !== FadeState.FadingOut
             && this._position < Tracks.introHandoff;
+    }
+
+    /** @returns {Map<string, TrackId>} */
+    _existing(tracks)
+    {
+        return new Map([...tracks]
+            .filter(({ group, type }) => Tracks.findTrack(this.period, group, type) !== undefined)
+            .map(({ group, type }) => [keyOf({ group, type }), { group, type }]));
     }
 
     /* ========= Voices ========= */

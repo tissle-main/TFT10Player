@@ -12,6 +12,8 @@ import { barsToSeconds, firstPattern } from "./tracks/patterns.js";
 const introMix = { drums: null, main: { group: TrackGroup.NoOrigin, type: TrackType.Main }, secondary: null };
 const emptyMix = { drums: null, main: null, secondary: null };
 
+/** @typedef {{ group: number, type: number }} TrackId */
+
 /**
  * Decides what the mixer plays.
  * Random: timers change tracks and period, a timer that has gone off waits for the end of the pattern. Manual: only the user does.
@@ -41,6 +43,26 @@ export class Player
         this.onStateChanged = null;
         this.mixer.onChanged = () => this._notify();
         this.mixer.onIntroHandoff = () => this._onIntroHandoff();
+    }
+
+    /**
+     * Continue with what the user had chosen before. Nothing plays until a command starts it.
+     * Anything can be in the storage of the browser, so what does not make sense is left out.
+     * @param {{ mode?: number, period?: number, tracks?: TrackId[], randomOptions?: object } | null} choice
+     */
+    restore(choice)
+    {
+        const { mode, period, tracks, randomOptions } = choice ?? {};
+        if (Object.values(PlayerMode).includes(mode))
+        {
+            this.mode = mode;
+        }
+        this.mixer.prepare(
+            Object.values(TrackPeriod).includes(period) ? period : this.mixer.period,
+            this.mode === PlayerMode.Manual && Array.isArray(tracks) ? tracks.filter(track => track instanceof Object) : []
+        );
+        const minutes = Object.entries(randomOptions ?? {}).filter(([name, value]) => name in this.randomOptions && Number.isInteger(value));
+        this.setRandomOptions(Object.fromEntries(minutes));
     }
 
     /* ========= Commands ========= */
@@ -125,6 +147,13 @@ export class Player
 
     changePeriod()
     {
+        if (!this.started)
+        {
+            const other = this.mixer.period === TrackPeriod.Early ? TrackPeriod.Late : TrackPeriod.Early;
+            this.mixer.prepare(other, this.mixer.tracks.values()); // a transition would play the restored tracks
+            this._notify();
+            return;
+        }
         if (this.mixer.isBeforeHandoff && this.mode === PlayerMode.Random)
         {
             this._setMix(introMix); // the intro is cut, so its first track comes now
@@ -133,7 +162,7 @@ export class Player
         const random = this.mode === PlayerMode.Random;
         this._setFade(random ? this._barSeconds : 1);
         this.mixer.setPeriod(period, random ? firstPattern(period) : 0); // the random mode has no pause there
-        if (this.mode === PlayerMode.Random && this.started)
+        if (this.mode === PlayerMode.Random)
         {
             if (this.tracksTimer === null)
             {

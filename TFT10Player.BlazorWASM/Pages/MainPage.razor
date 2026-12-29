@@ -6,6 +6,7 @@
 @inject TFTPlayerInteropService TFTPlayer
 @inject BackgroundMusicService Music
 @inject VolumeService Volume
+@inject PlayerChoiceService Choice
 @inject IJSRuntime JS
 
 <div class="fixed inset-0 -z-10 bg-black">
@@ -164,7 +165,7 @@
         await Music.SetPlayingAsync(IsSilent && TFTPlayer.Error is null);
         if(first_render)
         {
-            await TFTPlayer.OpenAsync(Volume.Value);
+            await TFTPlayer.OpenAsync(Volume.Value, await Choice.LoadAsync());
             stage_module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/stage.js");
             idle_watch = await stage_module.InvokeAsync<IJSObjectReference>("watchIdle", main);
             await stage_module.InvokeVoidAsync("loadImages", GroupLook.AllArts); // so that the first ones appear at once
@@ -189,6 +190,10 @@
                 }
             }
             StateHasChanged();
+            if(State is not null)
+            {
+                await Choice.SaveAsync(State);
+            }
         });
     }
 

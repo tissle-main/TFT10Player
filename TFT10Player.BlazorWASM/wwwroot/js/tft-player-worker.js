@@ -10,8 +10,14 @@ const commands = new Set([
 const player = new Player();
 player.onStateChanged = state => self.postMessage({ type: "state", state });
 
+// The first message is "open" with what the user chose the last time.
 // Commands that arrive before the files are open wait here and then run in order
-const ready = Tracks.init();
+let open;
+const ready = new Promise(resolve => open = resolve).then(async choice =>
+{
+    await Tracks.init();
+    player.restore(choice);
+});
 ready.then(
     () => self.postMessage({ type: "ready", state: player.getState() }),
     error => self.postMessage({ type: "error", message: String(error) })
@@ -19,6 +25,11 @@ ready.then(
 
 self.onmessage = async ({ data }) =>
 {
+    if (data.type === "open")
+    {
+        open(data.choice);
+        return;
+    }
     if (data.type === "close")
     {
         OpusFile.closeAll();
