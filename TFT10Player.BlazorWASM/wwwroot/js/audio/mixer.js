@@ -122,13 +122,33 @@ export class Mixer extends SampleReader
     }
 
     /**
-     * Start from the beginning of the early period
+     * Fade everything out and start anew, without tracks
+     * @param {number} period
      * @param {boolean} intro
+     * @param {number} position in samples, where the period starts
      */
-    restart(intro)
+    restart(period, intro, position)
     {
         this.tracks = new Map();
-        this._beginTransition(TrackPeriod.Early, intro, 0);
+        this._beginTransition(period, intro, position);
+    }
+
+    /**
+     * Choose where the first sound will be. Does nothing after it, or if the user has already chosen the place.
+     * @param {number} position in samples
+     */
+    startFrom(position)
+    {
+        if (this.running || this.targetPosition !== 0)
+        {
+            return;
+        }
+        if (this.transition !== null)
+        {
+            this.transition.position = position;
+            return;
+        }
+        this._position = position;
     }
 
     /**

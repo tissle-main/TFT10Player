@@ -45,14 +45,15 @@ export class Player
 
     /* ========= Commands ========= */
 
-    /** Random: play from the beginning, with the intro. Manual: restart the selected tracks. */
+    /** Random: play from the beginning, with the intro. Manual: restart the selected tracks in the same period. */
     start()
     {
         const tracks = [...this.mixer.tracks.values()];
         const random = this.mode === PlayerMode.Random;
+        const period = random ? TrackPeriod.Early : this.mixer.targetPeriod;
         this._stopTimers();
         this._setFade(1);
-        this.mixer.restart(random);
+        this.mixer.restart(period, random, random ? 0 : firstPattern(period)); // the intro has its own beginning
         this.mix = emptyMix;
         if (!random)
         {
@@ -95,6 +96,7 @@ export class Player
             tracks.push({ group, type });
         }
         this._setFade(1);
+        this._skipSilence();
         this.mixer.setTracks(tracks);
         this.started = true;
         this._notify();
@@ -111,6 +113,7 @@ export class Player
     /** Play another random mix now. In the manual mode it is a starting point for the user's own mix. */
     changeTracks()
     {
+        this._skipSilence();
         this._setMix(pickRandomMix());
         this.started = true;
         if (this.mode === PlayerMode.Random)
@@ -197,6 +200,12 @@ export class Player
     get _barSeconds()
     {
         return barsToSeconds(this.mixer.period, 1);
+    }
+
+    /** The bars before the first pattern are almost silent. If the music is about to begin there, the user would think that nothing has happened. */
+    _skipSilence()
+    {
+        this.mixer.startFrom(firstPattern(this.mixer.targetPeriod));
     }
 
     _setFade(seconds)
