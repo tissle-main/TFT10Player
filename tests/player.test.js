@@ -32,6 +32,7 @@ const { TrackType: T } = await import(js + "tracks/track-type.js");
 const { TrackPeriod: P } = await import(js + "tracks/track-period.js");
 const { PlayerMode } = await import(js + "player-mode.js");
 const { Player } = await import(js + "player.js");
+const { firstPattern } = await import(js + "tracks/patterns.js");
 const { pickRandomMix, toMix, tracksOf } = await import(js + "random-mix.js");
 
 const reader = (period, group, type) => Tracks.findTrack(period, group, type).reader;
@@ -52,6 +53,7 @@ function play(player, seconds)
     }
     return Math.max(...buffer);
 }
+const bar = { [P.Early]: 240 / 140, [P.Late]: 240 / 90 };
 const voices = player => [...player.mixer.voices.keys()].map(v => Tracks.all.find(t => t.reader === v));
 const names = player => player.getState().tracks.map(t => `${t.group}:${t.type}`).sort();
 
@@ -120,7 +122,7 @@ test("the clock goes on while no tracks are selected", () =>
     play(player, 5);
     player.setTrack(G.Jazz, T.Main, true);
     play(player, 1);
-    assert.equal(reader(P.Early, G.Jazz, T.Main).position, 36 * second);
+    assert.equal(reader(P.Early, G.Jazz, T.Main).position, firstPattern(P.Early) + 36 * second);
 });
 
 test("tracks added after the loop point join in sync", () =>
@@ -165,7 +167,7 @@ test("changing the period there and back keeps the mix", () =>
     player.changePeriod();
     assert.ok(play(player, 3) > 0);
     assert.equal(player.mixer.period, P.Early);
-    assert.equal(player.mixer.position, Math.round(13.3 * second));
+    assert.equal(player.mixer.position, firstPattern(P.Early) + Math.round(13.3 * second));
 });
 
 test("modes switch without interrupting the mix", () =>
@@ -307,7 +309,6 @@ test("the slots follow the random mode", () =>
 
 test("the random mode changes tracks during the last bar of a pattern", () =>
 {
-    const bar = { [P.Early]: 240 / 140, [P.Late]: 240 / 90 };
     const patterns = {
         [P.Early]: [4, 12, 20, 28, 36, 40, 48, 56, 58, 66, 74, 82, 90, 98, 100, 108],
         [P.Late]: [4, 12, 20, 28, 32, 34, 42, 46, 54]
@@ -365,6 +366,185 @@ test("a change that waits for the end of the pattern does not come in the manual
     player.setMode(PlayerMode.Manual);
     play(player, 60);
     assert.deepEqual(names(player), mix);
+});
+
+test("the first sound comes from the first pattern, not from the silence before it", () =>
+{
+    const begins = { track: () => player.setTrack(G.KDA, T.Main, true), "random tracks": () => player.changeTracks() };
+    for (const mode of [PlayerMode.Random, PlayerMode.Manual])
+    {
+        for (const period of [P.Early, P.Late])
+        {
+            for (const [name, begin] of Object.entries(begins))
+            {
+                for (const waited of [0, 3]) // the change of the period may be still going on
+                {
+                    player = new Player();
+                    player.setMode(mode);
+                    if (period === P.Late) player.changePeriod();
+                    play(player, waited);
+                    begin();
+                    play(player, 1);
+                    assert.equal(player.mixer.period, period);
+                    assert.ok(Math.abs(player.position - 4 * bar[period] - 1) < 0.02, `${name}, ${mode}, ${period}, ${waited}: ${player.position}`);
+                }
+            }
+        }
+    }
+    player = new Player();
+    player.setTrack(G.KDA, T.Main, true);
+    play(player, 50);
+    player.clearTracks();
+    play(player, 5);
+    player.changeTracks();
+    play(player, 5);
+    assert.ok(Math.abs(player.position - 4 * bar[P.Early] - 60) < 0.02, "later the clock just goes on");
+
+    // the intro is cancelled before it begins, while the old mix is still fading out
+    player.setMode(PlayerMode.Random);
+    player.start();
+    play(player, 0.3);
+    player.changeTracks();
+    play(player, 2.7);
+    assert.ok(Math.abs(player.position - 4 * bar[P.Early] - 2) < 0.02, `instead of the intro: ${player.position}`);
+
+    // the first sound comes from switching the mode
+    player = new Player();
+    player.setMode(PlayerMode.Manual);
+    player.start();
+    play(player, 1);
+    player.changePeriod();
+    player.setMode(PlayerMode.Random);
+    play(player, 1);
+    assert.ok(Math.abs(player.position - 4 * bar[P.Late] - 1) < 0.02, `by the mode: ${player.position}`);
+});
+
+test("the place chosen before the first sound is kept", () =>
+{
+    const begins = [() => player.start(), () => player.setTrack(G.Jazz, T.Main, true), () => player.changeTracks()];
+    for (const begin of begins)
+    {
+        for (const place of [100, 0])
+        {
+            for (const waited of [0, 1])
+            {
+                player = new Player();
+                player.restore({ mode: PlayerMode.Manual, tracks: [{ group: G.KDA, type: T.Main }] });
+                player.seek(50);
+                play(player, waited);
+                player.seek(place);
+                play(player, waited);
+                begin();
+                play(player, 2);
+                assert.ok(Math.abs(player.position - place - 2) < 0.03, `${begin}, ${place}, ${waited}: ${player.position}`);
+            }
+        }
+    }
+    player.start();
+    play(player, 2);
+    assert.ok(player.position < 10, "a restart goes to the first pattern again");
+});
+
+test("a restart in the manual mode keeps the tracks and the period", () =>
+{
+    player.setMode(PlayerMode.Manual);
+    player.setTrack(G.KDA, T.Main, true);
+    player.setTrack(G.Jazz, T.Main, true);
+    play(player, 20);
+    const mix = names(player);
+    for (const period of [P.Early, P.Late])
+    {
+        if (period === P.Late) player.changePeriod();
+        player.start(); // for Late it is while Early is still fading out
+        play(player, 3);
+        assert.deepEqual(names(player), mix);
+        assert.equal(player.getState().period, period);
+        assert.equal(voices(player).length, 2);
+        assert.ok(Math.abs(player.position - 4 * bar[period] - 2) < 0.02, `${player.position}`);
+    }
+    player.setMode(PlayerMode.Random);
+    player.start();
+    play(player, 3);
+    assert.equal(player.getState().period, P.Early, "the intro is only for Early");
+    assert.ok(player.getState().intro);
+    assert.ok(Math.abs(player.position - 2) < 0.02);
+});
+
+/** What PlayerChoiceService keeps */
+const choiceOf = player =>
+{
+    const { mode, started, period, tracks, randomOptions } = player.getState();
+    return JSON.parse(JSON.stringify({ mode, period, tracks: mode === PlayerMode.Manual || !started ? tracks : [], randomOptions }));
+};
+
+test("the choice of the user comes back silently", () =>
+{
+    player.setTrack(G.KDA, T.Main, true);
+    player.setTrack(G.Jazz, T.Main, true);
+    player.changePeriod();
+    player.setRandomOptions({ maxTracksMinutes: 4 });
+    const choice = choiceOf(player);
+    const mix = names(player);
+
+    const ways = {
+        start: [() => player.start(), mix],
+        "one more track": [() => player.setTrack(G.Maestro, T.Main, true), [...mix, `${G.Maestro}:${T.Main}`].sort()]
+    };
+    for (const [way, [begin, expected]] of Object.entries(ways))
+    {
+        player = new Player();
+        player.restore(choice);
+        assert.deepEqual(choiceOf(player), choice);
+        assert.equal(player.getState().started, false);
+        assert.equal(play(player, 5), 0, "it must not play by itself");
+        begin();
+        assert.ok(play(player, 3) > 0);
+        assert.deepEqual(names(player), expected, way);
+        assert.equal(voices(player).length, expected.length);
+        assert.equal(player.mixer.period, P.Late);
+    }
+
+    player = new Player();
+    player.seek(190); // Late is shorter
+    player.changePeriod();
+    assert.equal(player.position, 0);
+
+    // neither a change of the period nor of the mode starts the restored mix
+    player = new Player();
+    player.restore(choice);
+    player.changePeriod();
+    assert.equal(player.getState().period, P.Early);
+    player.setMode(PlayerMode.Random);
+    assert.equal(play(player, 5), 0);
+    assert.deepEqual(choiceOf(player).tracks, choice.tracks, "a look at the random mode does not lose the mix");
+    player.start();
+    play(player, 5);
+    assert.deepEqual(names(player), []);
+    assert.ok(player.getState().intro);
+});
+
+test("the random mode comes back without its mix", () =>
+{
+    player.changeTracks();
+    player.changePeriod();
+    play(player, 5);
+    const choice = choiceOf(player);
+    player = new Player();
+    player.restore(choice);
+    assert.equal(player.getState().mode, PlayerMode.Random);
+    assert.equal(player.getState().period, P.Late);
+    assert.deepEqual(names(player), []);
+});
+
+test("what does not make sense in the saved choice is left out", () =>
+{
+    const initial = JSON.stringify(new Player().getState());
+    for (const choice of [null, undefined, {}, { mode: 7, period: "x", tracks: 5, randomOptions: { minTracksMinutes: null, other: 3 } }, { mode: 1, tracks: [null, 3, { group: 99, type: 0 }, { group: G.Jazz, type: T.Drums }] }])
+    {
+        player = new Player();
+        player.restore(choice);
+        assert.equal(JSON.stringify({ ...player.getState(), mode: PlayerMode.Random }), initial);
+    }
 });
 
 test("random options stay valid", () =>

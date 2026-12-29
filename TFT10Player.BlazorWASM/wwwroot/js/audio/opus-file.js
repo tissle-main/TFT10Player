@@ -69,12 +69,14 @@ export class OpusFile
         const lengths = [];
         let granule = 0;
         let start = -1;
+        let isComplete = false;
         for (let page = 0; page < bytes.length;)
         {
             if (view.getUint32(page) !== 0x4f676753) // OggS
             {
                 throw new Error("Damaged Ogg file");
             }
+            isComplete = (bytes[page + 5] & 4) !== 0; // "end of stream" of the last page
             granule = Number(view.getBigInt64(page + 6, true));
             const segments = bytes[page + 26];
             let offset = page + 27 + segments;
@@ -95,6 +97,14 @@ export class OpusFile
                 throw new Error("Packets that continue on the next page are not supported");
             }
             page = offset;
+            if (page > bytes.length)
+            {
+                isComplete = false;
+            }
+        }
+        if (!isComplete)
+        {
+            throw new Error("The Ogg file is cut"); // otherwise the track would become silent in the middle
         }
 
         // the first two packets are headers

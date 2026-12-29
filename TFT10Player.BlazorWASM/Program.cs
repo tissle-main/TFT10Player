@@ -22,4 +22,5 @@ builder.Services.AddScoped<FileCachingProgressService>();
 builder.Services.AddScoped<TFTPlayerInteropService>();
 builder.Services.AddScoped<BackgroundMusicService>();
 builder.Services.AddScoped<VolumeService>();
+builder.Services.AddScoped<PlayerChoiceService>();
 await builder.Build().RunAsync();

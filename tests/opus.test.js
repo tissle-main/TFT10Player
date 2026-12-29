@@ -45,6 +45,20 @@ test("all tracks open and are long enough to loop", async () =>
     }
 });
 
+test("a cut file does not open", () =>
+{
+    const bytes = fs.readFileSync(folder + "Early_KDA_Main.opus");
+    const handle = length => ({ getSize: () => length, read: buffer => bytes.copy(buffer, 0, 0, length), close() { } });
+    assert.ok(new OpusFile(handle(bytes.length)).packetCount > 0);
+    const lengths = [10, 60, 5000, bytes.length - 1];
+    for (let i = 1; i < 200; i++) lengths.push(Math.floor(bytes.length * i / 200));
+    for (let page = bytes.indexOf("OggS", 1); page !== -1; page = bytes.indexOf("OggS", page + 1)) lengths.push(page); // exactly between the pages
+    for (const length of lengths)
+    {
+        assert.throws(() => new OpusFile(handle(length)), `${length} of ${bytes.length}`);
+    }
+});
+
 test("the result does not depend on the size of the chunks", () =>
 {
     const file = open("Start.opus");

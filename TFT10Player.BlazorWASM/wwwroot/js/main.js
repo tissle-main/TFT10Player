@@ -8,14 +8,16 @@ let closing = Promise.resolve();
 /**
  * @param dotnet DotNetObjectReference with OnState, OnPosition and OnError
  * @param {number} volume 0..1
+ * @param {object | null} choice what the user chose the last time, see Player.restore
  */
-export async function open(dotnet, volume)
+export async function open(dotnet, volume, choice)
 {
     await close();
 
     const context = new AudioContext({ sampleRate: 48000 }); // tracks are 48 kHz and are not resampled
     const worker = new Worker(new URL("./tft-player-worker.js", import.meta.url), { type: "module" });
     const player = current = { context, worker, volume, gain: null };
+    worker.postMessage({ type: "open", choice });
 
     const ready = new Promise((resolve, reject) =>
     {

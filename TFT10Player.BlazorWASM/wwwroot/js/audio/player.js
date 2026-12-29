@@ -12,6 +12,8 @@ import { barsToSeconds, firstPattern } from "./tracks/patterns.js";
 const introMix = { drums: null, main: { group: TrackGroup.NoOrigin, type: TrackType.Main }, secondary: null };
 const emptyMix = { drums: null, main: null, secondary: null };
 
+/** @typedef {{ group: number, type: number }} TrackId */
+
 /**
  * Decides what the mixer plays.
  * Random: timers change tracks and period, a timer that has gone off waits for the end of the pattern. Manual: only the user does.
@@ -43,16 +45,38 @@ export class Player
         this.mixer.onIntroHandoff = () => this._onIntroHandoff();
     }
 
+    /**
+     * Continue with what the user had chosen before. Nothing plays until a command starts it.
+     * Anything can be in the storage of the browser, so what does not make sense is left out.
+     * @param {{ mode?: number, period?: number, tracks?: TrackId[], randomOptions?: object } | null} choice
+     */
+    restore(choice)
+    {
+        const { mode, period, tracks, randomOptions } = choice ?? {};
+        if (Object.values(PlayerMode).includes(mode))
+        {
+            this.mode = mode;
+        }
+        this.mixer.prepare(
+            Object.values(TrackPeriod).includes(period) ? period : this.mixer.period,
+            Array.isArray(tracks) ? tracks.filter(track => track instanceof Object) : []
+        );
+        const minutes = Object.entries(randomOptions ?? {}).filter(([name, value]) => name in this.randomOptions && Number.isInteger(value));
+        this.setRandomOptions(Object.fromEntries(minutes));
+    }
+
     /* ========= Commands ========= */
 
-    /** Random: play from the beginning, with the intro. Manual: restart the selected tracks. */
+    /** Random: play from the beginning, with the intro. Manual: restart the selected tracks in the same period. */
     start()
     {
         const tracks = [...this.mixer.tracks.values()];
         const random = this.mode === PlayerMode.Random;
+        const period = random ? TrackPeriod.Early : this.mixer.targetPeriod;
+        const beginning = this.mixer.placed ? this.mixer.targetPosition : firstPattern(period);
         this._stopTimers();
         this._setFade(1);
-        this.mixer.restart(random);
+        this.mixer.restart(period, random, random ? 0 : beginning); // the intro always plays from its own beginning
         this.mix = emptyMix;
         if (!random)
         {
@@ -74,6 +98,7 @@ export class Player
         {
             if (this.mixer.tracks.size === 0)
             {
+                this._skipSilence();
                 this._setMix(pickRandomMix());
             }
             else
@@ -95,6 +120,7 @@ export class Player
             tracks.push({ group, type });
         }
         this._setFade(1);
+        this._skipSilence();
         this.mixer.setTracks(tracks);
         this.started = true;
         this._notify();
@@ -111,6 +137,7 @@ export class Player
     /** Play another random mix now. In the manual mode it is a starting point for the user's own mix. */
     changeTracks()
     {
+        this._skipSilence();
         this._setMix(pickRandomMix());
         this.started = true;
         if (this.mode === PlayerMode.Random)
@@ -122,6 +149,13 @@ export class Player
 
     changePeriod()
     {
+        if (!this.started)
+        {
+            const other = this.mixer.period === TrackPeriod.Early ? TrackPeriod.Late : TrackPeriod.Early;
+            this.mixer.prepare(other, this.mixer.tracks.values()); // a transition would play the restored tracks
+            this._notify();
+            return;
+        }
         if (this.mixer.isBeforeHandoff && this.mode === PlayerMode.Random)
         {
             this._setMix(introMix); // the intro is cut, so its first track comes now
@@ -130,7 +164,7 @@ export class Player
         const random = this.mode === PlayerMode.Random;
         this._setFade(random ? this._barSeconds : 1);
         this.mixer.setPeriod(period, random ? firstPattern(period) : 0); // the random mode has no pause there
-        if (this.mode === PlayerMode.Random && this.started)
+        if (this.mode === PlayerMode.Random)
         {
             if (this.tracksTimer === null)
             {
@@ -197,6 +231,12 @@ export class Player
     get _barSeconds()
     {
         return barsToSeconds(this.mixer.period, 1);
+    }
+
+    /** The bars before the first pattern are almost silent. If the music is about to begin there, the user would think that nothing has happened. */
+    _skipSilence()
+    {
+        this.mixer.startFrom(firstPattern(this.mixer.targetPeriod));
     }
 
     _setFade(seconds)
