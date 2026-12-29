@@ -31,6 +31,7 @@ export class Mixer extends SampleReader
         this._position = 0;
         this.looped = false;     // at least one loop has passed, so tails of the previous one are sounding
         this.running = false;    // the clock waits for the first sound
+        this.placed = false;     // the user has chosen where the first sound will be
 
         /** @type {Map<string, TrackId>} */
         this.tracks = new Map();
@@ -111,6 +112,7 @@ export class Mixer extends SampleReader
             this._syncVoices();
             return;
         }
+        this.placed = false;
         this._beginTransition(period, false, position);
     }
 
@@ -137,15 +139,17 @@ export class Mixer extends SampleReader
         this.tracks = this._existing(tracks);
         this._position = 0;
         this.jump = null;
+        this.placed = false;
     }
 
     /**
-     * Choose where the first sound will be. Does nothing after it, or if the user has already chosen the place.
+     * Choose where the first sound will be, also the first one instead of the intro that has not begun yet.
+     * Does nothing when the music already plays or the user has chosen the place.
      * @param {number} position in samples
      */
     startFrom(position)
     {
-        if (this.running || this.targetPosition !== 0)
+        if (!this.transition?.intro && (this.running || this.placed))
         {
             return;
         }
@@ -169,6 +173,7 @@ export class Mixer extends SampleReader
         }
         position = Math.max(0, Math.min(position, Tracks.loopStart(this.period) - SampleReader.ChannelCount)) & ~1;
         this.jump = { position, left: this.jump?.left ?? rampSamples };
+        this.placed = !this.running;
     }
 
     /** Where the mix is or, right after a seek, is about to be */

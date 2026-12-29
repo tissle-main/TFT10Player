@@ -399,6 +399,50 @@ test("the first sound comes from the first pattern, not from the silence before 
     player.changeTracks();
     play(player, 5);
     assert.ok(Math.abs(player.position - 4 * bar[P.Early] - 60) < 0.02, "later the clock just goes on");
+
+    // the intro is cancelled before it begins, while the old mix is still fading out
+    player.setMode(PlayerMode.Random);
+    player.start();
+    play(player, 0.3);
+    player.changeTracks();
+    play(player, 2.7);
+    assert.ok(Math.abs(player.position - 4 * bar[P.Early] - 2) < 0.02, `instead of the intro: ${player.position}`);
+
+    // the first sound comes from switching the mode
+    player = new Player();
+    player.setMode(PlayerMode.Manual);
+    player.start();
+    play(player, 1);
+    player.changePeriod();
+    player.setMode(PlayerMode.Random);
+    play(player, 1);
+    assert.ok(Math.abs(player.position - 4 * bar[P.Late] - 1) < 0.02, `by the mode: ${player.position}`);
+});
+
+test("the place chosen before the first sound is kept", () =>
+{
+    const begins = [() => player.start(), () => player.setTrack(G.Jazz, T.Main, true), () => player.changeTracks()];
+    for (const begin of begins)
+    {
+        for (const place of [100, 0])
+        {
+            for (const waited of [0, 1])
+            {
+                player = new Player();
+                player.restore({ mode: PlayerMode.Manual, tracks: [{ group: G.KDA, type: T.Main }] });
+                player.seek(50);
+                play(player, waited);
+                player.seek(place);
+                play(player, waited);
+                begin();
+                play(player, 2);
+                assert.ok(Math.abs(player.position - place - 2) < 0.03, `${begin}, ${place}, ${waited}: ${player.position}`);
+            }
+        }
+    }
+    player.start();
+    play(player, 2);
+    assert.ok(player.position < 10, "a restart goes to the first pattern again");
 });
 
 test("a restart in the manual mode keeps the tracks and the period", () =>
@@ -429,8 +473,8 @@ test("a restart in the manual mode keeps the tracks and the period", () =>
 /** What PlayerChoiceService keeps */
 const choiceOf = player =>
 {
-    const { mode, period, tracks, randomOptions } = player.getState();
-    return JSON.parse(JSON.stringify({ mode, period, tracks: mode === PlayerMode.Manual ? tracks : [], randomOptions }));
+    const { mode, started, period, tracks, randomOptions } = player.getState();
+    return JSON.parse(JSON.stringify({ mode, period, tracks: mode === PlayerMode.Manual || !started ? tracks : [], randomOptions }));
 };
 
 test("the choice of the user comes back silently", () =>
@@ -472,6 +516,7 @@ test("the choice of the user comes back silently", () =>
     assert.equal(player.getState().period, P.Early);
     player.setMode(PlayerMode.Random);
     assert.equal(play(player, 5), 0);
+    assert.deepEqual(choiceOf(player).tracks, choice.tracks, "a look at the random mode does not lose the mix");
     player.start();
     play(player, 5);
     assert.deepEqual(names(player), []);
@@ -485,7 +530,7 @@ test("the random mode comes back without its mix", () =>
     play(player, 5);
     const choice = choiceOf(player);
     player = new Player();
-    player.restore({ ...choice, tracks: [{ group: G.KDA, type: T.Main }] });
+    player.restore(choice);
     assert.equal(player.getState().mode, PlayerMode.Random);
     assert.equal(player.getState().period, P.Late);
     assert.deepEqual(names(player), []);

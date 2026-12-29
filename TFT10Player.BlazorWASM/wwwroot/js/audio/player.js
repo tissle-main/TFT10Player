@@ -59,7 +59,7 @@ export class Player
         }
         this.mixer.prepare(
             Object.values(TrackPeriod).includes(period) ? period : this.mixer.period,
-            this.mode === PlayerMode.Manual && Array.isArray(tracks) ? tracks.filter(track => track instanceof Object) : []
+            Array.isArray(tracks) ? tracks.filter(track => track instanceof Object) : []
         );
         const minutes = Object.entries(randomOptions ?? {}).filter(([name, value]) => name in this.randomOptions && Number.isInteger(value));
         this.setRandomOptions(Object.fromEntries(minutes));
@@ -73,9 +73,10 @@ export class Player
         const tracks = [...this.mixer.tracks.values()];
         const random = this.mode === PlayerMode.Random;
         const period = random ? TrackPeriod.Early : this.mixer.targetPeriod;
+        const beginning = this.mixer.placed ? this.mixer.targetPosition : firstPattern(period);
         this._stopTimers();
         this._setFade(1);
-        this.mixer.restart(period, random, random ? 0 : firstPattern(period)); // the intro has its own beginning
+        this.mixer.restart(period, random, random ? 0 : beginning); // the intro always plays from its own beginning
         this.mix = emptyMix;
         if (!random)
         {
@@ -97,6 +98,7 @@ export class Player
         {
             if (this.mixer.tracks.size === 0)
             {
+                this._skipSilence();
                 this._setMix(pickRandomMix());
             }
             else

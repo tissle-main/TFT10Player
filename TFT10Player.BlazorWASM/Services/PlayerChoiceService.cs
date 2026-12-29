@@ -3,7 +3,7 @@ using Microsoft.JSInterop;
 
 namespace TFT10Player.BlazorWASM.Services;
 
-/// <param name="Tracks">Only of the manual mode: the random one makes its own mix on the start.</param>
+/// <param name="Tracks">What the user has selected. The mix of the random mode is not kept: it makes a new one on the start.</param>
 public sealed record PlayerChoice(PlayerMode Mode, TrackPeriod Period, TrackId[] Tracks, RandomOptions? RandomOptions);
 
 /// <summary>What the user has chosen in the player. The browser remembers it between visits, like the volume in <see cref="VolumeService"/>.</summary>
@@ -29,7 +29,7 @@ public sealed class PlayerChoiceService(IJSRuntime JS)
     /// <summary>Can be called on every change of the state: writes only when the choice is different.</summary>
     public async ValueTask SaveAsync(PlayerState state)
     {
-        PlayerChoice choice = new(state.Mode, state.Period, state.Mode is PlayerMode.Manual ? state.Tracks : [], state.RandomOptions);
+        PlayerChoice choice = new(state.Mode, state.Period, state.Mode is PlayerMode.Manual || state.Started is false ? state.Tracks : [], state.RandomOptions);
         string json = JsonSerializer.Serialize(choice, JsonSerializerOptions.Web);
         if(json == saved)
         {
