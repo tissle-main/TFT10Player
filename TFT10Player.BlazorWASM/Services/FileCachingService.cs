@@ -123,14 +123,12 @@ public sealed class FileCachingService(BrowserFileSystemService FileSystem, File
         await Integrity.SaveSavedAsync(saved);
         return true;
     }
-    /// <summary>All files are here and none is cut. Does not need the network.</summary>
+    /// <summary>All files are here. They may be damaged. Does not need the network.</summary>
     public async ValueTask<bool> IsCachedAsync()
     {
-        saved = await Integrity.LoadSavedAsync();
         foreach(string local_path in Server_Local_Paths.Values)
         {
-            long size = await FileSystem.GetSizeAsync(local_path);
-            if(size is 0 || (saved.GetValueOrDefault(local_path) is { } record && record.Size != size))
+            if(await FileSystem.GetSizeAsync(local_path) is 0)
             {
                 return false;
             }

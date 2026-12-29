@@ -177,7 +177,7 @@
         {
             if(TFTPlayer.Error is not null)
             {
-                // Opened by a direct link: the music has not been downloaded, or not all of it
+                // Opened by a direct link: the music has not been downloaded, or not all of it. Damaged and cut files are replaced below
                 if(await FileCacher.IsCachedAsync() is false)
                 {
                     Navigator.NavigateTo("./", replace: true);

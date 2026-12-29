@@ -294,6 +294,40 @@ try
     await play.waitFor({ timeout: 60_000 });
     assert.deepEqual(site.sent, [track], "the player could not open the file");
 
+    // a cut track is noticed also by a direct link
+    await toStart();
+    await damage("cut");
+    await page.goto(`http://localhost:8080${base}Main`);
+    await page.waitForURL("**/Load?repair=true");
+    await play.waitFor({ timeout: 60_000 });
+    assert.deepEqual(site.sent, [track], "a direct link and a cut file");
+
+    // the choice of the user is kept, but the music waits for a click
+    await page.getByRole("button", { name: "Manual" }).click();
+    await page.getByRole("button", { name: "Clear Selection" }).click();
+    await card.getByLabel("Main").check();
+    await card.getByLabel("Secondary").check();
+    await page.getByRole("button", { name: "Late" }).click();
+    await page.locator("button[aria-pressed=true]", { hasText: "Late" }).waitFor();
+    await page.reload();
+    await play.waitFor({ timeout: 60_000 });
+    for (const name of ["Manual", "Late"]) assert.equal(await page.getByRole("button", { name }).getAttribute("aria-pressed"), "true", name);
+    assert.equal(await page.locator(".group-card input:checked").count(), 2);
+    await music(true);
+    await page.waitForTimeout(1000);
+    assert.equal(await position(), 0, "it plays by itself");
+    await play.click();
+    await page.waitForFunction(() => document.querySelector(".seek-bar").value > 10); // 4 bars of Late
+    assert.equal(await page.locator("button[aria-pressed=true]", { hasText: "Late" }).count(), 1, "the restart has changed the period");
+    await page.getByRole("button", { name: "Random", exact: true }).click();
+    await page.getByLabel("Max minutes").first().fill("3");
+    await page.getByLabel("Max minutes").first().press("Enter");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("player")).randomOptions.maxTracksMinutes === 3);
+    await page.reload();
+    await play.waitFor({ timeout: 60_000 });
+    assert.equal(await page.getByLabel("Max minutes").first().inputValue(), "3");
+    assert.equal(await page.locator(".group-card input:checked").count(), 0, "the random mix is not kept");
+
     // a track that comes with an error is not saved
     await toStart();
     await damage("cut");
